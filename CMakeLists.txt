@@ -4,6 +4,7 @@ project(shadows VERSION 1.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(INJA_USE_EMBEDDED_JSON OFF CACHE BOOL "" FORCE)
 
 find_package(OpenSSL REQUIRED)
 
@@ -15,6 +16,7 @@ add_executable(line_bot ${SOURCES})
 
 add_subdirectory(deps/libpqxx build-pqxx)
 add_subdirectory(deps/json build-json)
+add_subdirectory(deps/inja build-inja)
 add_subdirectory(deps/cpp-httplib build-httplib)
 
 target_include_directories(line_bot PRIVATE
@@ -24,8 +26,8 @@ target_include_directories(line_bot PRIVATE
 
 target_link_libraries(line_bot PRIVATE
   pqxx
-  nlohmann_json::nlohmann_json
   httplib::httplib
+  pantor::inja
   OpenSSL::Crypto
   crypt
 )

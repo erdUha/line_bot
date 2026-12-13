@@ -1,19 +1,36 @@
+:root {
+  --shadow-normal: 0 0 9px #0006;
+  --shadow-inactive: 0 0 7px #0002;
+  --slide-animation: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1)
+}
+
 body {
-    /* Telegram passes theme colors via CSS variables automatically */
-    background-color: var(--tg-theme-bg-color);
-    color: var(--tg-theme-text-color);
-    font-family: sans-serif;
-    text-align: center;
-    padding-top: 50px;
+  /* Telegram passes theme colors via CSS variables automatically */
+  background-color: var(--tg-theme-bg-color);
+  color: var(--tg-theme-text-color);
+  font-family: sans;
+  margin: 0;
+  padding-top: 50px;
 }
 
 button {
-    background-color: var(--tg-theme-button-color);
-    color: var(--tg-theme-button-text-color);
-    padding: 15px 30px;
-    border: none;
-    border-radius: 8px;
-    font-size: 16px;
+  background-color: var(--tg-theme-button-color);
+  color: var(--tg-theme-button-text-color);
+  padding: 15px 30px;
+  border: none;
+  border-radius: 8px;
+  font-size: 16px;
+}
+
+.just-text {
+  margin-left: 15px;
+  font-size: 1rem;
+}
+
+.no-select {
+  -webkit-user-select: none; /* Safari / iOS Telegram WebView */
+  user-select: none;
+  -webkit-touch-callout: none; /* Disables iOS long-press popup menu */
 }
 
 table {
@@ -22,4 +39,122 @@ table {
 
 th, td {
     padding: 10px;
+}
+
+.line-entry {
+  border-radius: 10px;
+  border-top: solid 3px;
+  box-shadow: var(--shadow-normal);
+  border-color: var(--tg-theme-button-color, rgba(128, 128, 128, 0.45));
+  padding: 10px 20px;
+  margin: 20px 30px;
+  display: flex;
+  gap: 20px;
+}
+
+.line-entry[data-state="enrolled"] {
+  border-color: var(--tg-theme-hint-color, rgba(128, 128, 128, 0.45));
+  box-shadow: var(--shadow-inactive);
+}
+
+.line-entry-primary {
+  flex: 3;
+}
+
+.line-entry-secondary {
+  text-align: right;
+}
+
+.line-entry-name {
+  margin-top: 16px;
+  margin-bottom: 16px;
+  font-size: 1.5em;
+}
+
+.line-entry-date {
+  margin-bottom: 0;
+}
+
+.line-entry-day-of-day {
+  color: var(--tg-theme-hint-color, rgba(128, 128, 128, 0.75));
+  font-size: 0.7em;
+  margin-top: 0;
+}
+
+#backdrop {
+  z-index: 999;
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  background-color: rgba(0, 0, 0, 0.45);
+  transition: opacity 0.25s ease;
+}
+
+#backdrop[data-state="hidden"] {
+  opacity: 0;
+  pointer-events: none;
+}
+
+#backdrop[data-state="visible"] {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+#line-box {
+  z-index: 1000;
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  transition: var(--slide-animation);
+  height: 80%;
+  max-height: 80%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior-y: contain;
+  touch-action: pan-y;
+  border-radius: 16px 16px 0 0;
+  background-color: var(--tg-theme-bg-color);
+}
+
+#line-box[data-state="hidden"] {
+  transform: translateY(81vh);
+  pointer-events: none;
+}
+
+#line-box[data-state="visible"] {
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+#line-box.dragging {
+  transition: none !important;
+}
+
+.drag-handle {
+  width: 40px;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--tg-theme-hint-color, rgba(128, 128, 128, 0.45));
+  opacity: 0.5;
+  margin: 10px auto 14px;
+  touch-action: none;
+}
+
+.new-line-button {
+  border-radius: 10px;
+  box-shadow: var(--shadow-inactive);
+  background-color: var(--tg-theme-button-color);
+  color: var(--tg-theme-button-text-color);
+  padding: 10px 20px;
+  margin: 20px 30px;
+  display: flex;
+  justify-content: center;
+  text-align: center;
+}
+
+.new-line-button h3 {
+  margin: 7px 0;
 }

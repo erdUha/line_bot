@@ -1,0 +1,74 @@
+<dialog id="newLineDialog">
+  <form id="newLineForm">
+    <h3>New Line</h3>
+    <input
+      type="text"
+      id="courseName"
+      placeholder="Course name"
+      required
+    > <br><br>
+    <input type="text"
+      id="lineName"
+      placeholder="Assignment name"
+      required
+    > <br><br>
+    Group Work: <input
+      type="checkbox"
+      id="isGroupWork"
+    > <br><br>
+    Date:
+    <input
+      type="date"
+      id="defenceDate"
+      required
+    > <br><br>
+
+    <button type="submit">Create</button>
+    <button type="button" onclick="newLineDialog.close()">Cancel</button>
+  </form>
+</dialog>
+
+<dialog id="registerDialog">
+  <h3>Register an account</h3>
+  <p id="registerInfo"></p>
+  Group password:&nbsp
+  <input
+    type="password"
+    id="groupPassword"
+    required
+  > <br><br>
+  First name:&nbsp
+  <input
+    type="text"
+    id="firstName"
+    required
+  > <br><br>
+  Last name:&nbsp
+  <input
+    type="text"
+    id="lastName"
+    required
+  > <br><br>
+  <button onclick="register()">Register</button>
+</dialog>
+
+<table style="display: none;" id="linesTable">
+  <thead>
+    <tr>
+      <th>Course</th>
+      <th>Line name</th>
+      <th>Defence date</th>
+      <th>Open</th>
+    </tr>
+  </thead>
+  <tbody></tbody>
+</table>
+
+{% block lines %}{% endblock %}
+
+<div class="new-line-button" onclick="openLineDialog()"><h3>+</h3></div>
+
+<div id="backdrop" data-state="hidden" onclick="openCloseLineBox()"></div>
+<div id="line-box" data-state="hidden">
+  <div class="drag-handle"></div>
+</div>

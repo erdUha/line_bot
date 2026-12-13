@@ -3,6 +3,7 @@
 #include <map>
 #include <httplib.h>
 #include <nlohmann/json.hpp>
+#include <inja/inja.hpp>
 #include <pqxx/pqxx>
 
 #include "config.hpp"
@@ -11,15 +12,15 @@
 
 namespace handlers {
 
-httplib::Server::Handler app_opened_handler(const Config& config)
+httplib::Server::Handler app_opened_handler(const Config& config, inja::Environment& env)
 {
-  return [config](const httplib::Request& req, httplib::Response& res)
+  return [config, &env](const httplib::Request& req, httplib::Response& res)
   {
     auto json_body = nlohmann::json::parse(req.body);
 
     try
     {
-      std::string init_data_str = json_body.at("initData");
+      std::string init_data_str = json_body.at("initData").get<std::string>();
 
       httplib::Params params;
       httplib::detail::parse_query_text(init_data_str, params);
@@ -32,9 +33,9 @@ httplib::Server::Handler app_opened_handler(const Config& config)
 
       if (!valid)
       {
-        res.status = 401;
+        res.status = 403;
         nlohmann::json responseObj = {
-          {"status", "failure"},
+          {"status", "forbidden"},
           {"message", "Your hash wasn't verified or request expired!"}
         };
         res.set_content(responseObj.dump(), "application/json");
@@ -75,13 +76,30 @@ httplib::Server::Handler app_opened_handler(const Config& config)
         return;
       }
 
-      res.status = 200;
-      nlohmann::json responseObj = {
-        {"status", "success"},
-        {"message", "Logged in!"},
-        {"is_admin", is_admin}
+      nlohmann::json data{
+        {
+          "lines", nlohmann::json::array({
+            {
+              {"name", "Assignment 2"},
+              {"course", "ISF"},
+              {"date", "01.12.2026"},
+              {"day_of_day", "Friday"},
+              {"student_number", "13/20"},
+              {"is_enrolled", true},
+            },
+            {
+              {"name", "Assignment"},
+              {"course", "ISF"},
+              {"date", "13.12.2026"},
+              {"day_of_day", "Tuesday"},
+              {"student_number", "6/20"},
+              {"is_enrolled", false},
+            },
+          })
+        }
       };
-      res.set_content(responseObj.dump(), "application/json");
+      const std::string index_str = env.render_file("index.html", data);
+      res.set_content(index_str, "text/html");
     }
     catch (std::exception const &e)
     {

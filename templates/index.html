@@ -1,0 +1,7 @@
+{% extends "index_base.html" %}
+
+{% block lines %}
+  {% for line in lines %}
+    {% include "partials/line_entry.html" %}
+  {% endfor %}
+{% endblock %}

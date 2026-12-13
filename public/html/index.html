@@ -17,8 +17,7 @@
       placeholder="Course name"
       required
     > <br><br>
-    <input
-      type="text"
+    <input type="text"
       id="lineName"
       placeholder="Assignment name"
       required
@@ -76,6 +75,9 @@
     </thead>
     <tbody></tbody>
   </table>
+
+  {% block content %}
+  {% endblock %}
 
   <script src="scripts/index.js"></script>
 </body>

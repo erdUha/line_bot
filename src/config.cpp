@@ -17,6 +17,8 @@ std::string Config::require_env(const char* name)
 
 Config::Config()
   : port(std::stoi(require_env("PORT"))),
+    server_url(require_env("SERVER_URL")),
+    webhook_secret(require_env("WEBHOOK_SECRET")),
     bot_token(require_env("LINE_BOT_TOKEN")),
     database_url(require_env("DATABASE_URL")),
     admin_tg_id(std::stoll(require_env("ADMIN_TG_ID"))),

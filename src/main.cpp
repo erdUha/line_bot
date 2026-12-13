@@ -2,6 +2,7 @@
 #include <string>
 #include <httplib.h>
 #include <nlohmann/json.hpp>
+#include <inja/inja.hpp>
 #include <pqxx/pqxx>
 
 #include "config.hpp"
@@ -11,11 +12,32 @@ int main()
 {
   const auto& config = Config::get();
 
+  httplib::Client tg_cli("https://api.telegram.org/");
+
+  httplib::Params webhook_params{
+    {"url", config.server_url + "/webhook"},
+    {"secret_token", config.webhook_secret}
+  };
+
+  // Setting TG webhook
+  auto res = tg_cli.Post("/bot" + config.bot_token + "/setWebhook", webhook_params);
+
+  if (res)
+    std::cout << "Webhook status: " << res->body << std::endl;
+  else
+  {
+    std::cout << "Cannot connect to https://api.telegram.org/!";
+  }
+
   httplib::Server svr;
+
+  // For better concurrency
+  svr.new_task_queue = [] { return new httplib::ThreadPool(32); };
 
   svr.set_payload_max_length(1024 * 1024); // 1 MiB
   svr.set_read_timeout(5, 0);
   svr.set_write_timeout(5, 0);
+  svr.set_keep_alive_timeout(5);
 
   try
   {
@@ -44,6 +66,7 @@ int main()
       "    REFERENCES users(telegram_id)"
       "    ON DELETE SET NULL"
       ");"
+      "CREATE INDEX IF NOT EXISTS idx_lines_creator_id ON lines(creator_id);"
     );
 
     creating_tables.exec(
@@ -65,6 +88,7 @@ int main()
       "  CONSTRAINT positive_position"
       "    CHECK (position > 0)"
       ");"
+      "CREATE INDEX IF NOT EXISTS idx_reservations_reserved_by_id ON reservations(reserved_by_id);"
     );
     creating_tables.commit();
     std::cout << "Tables were created successfully!\n";
@@ -89,22 +113,22 @@ int main()
     return 1;
   }
 
+  inja::Environment env{"./templates/"};
+
   svr.Get("/", [](const auto& req, auto& res) {
-    res.set_file_content("./public/html/index.html");
+    res.set_file_content("./public/html/loading.html");
   });
 
+  // TODO: delete
   svr.Get("/line", [](const auto& req, auto& res) {
     res.set_file_content("./public/html/line.html");
   });
 
-  //svr.Post("/webhook", [](const httplib::Request &req, httplib::Response &res) {
-  //  std::cout << "Recieved update:\n" << req.body << std::endl;
-  //
-  //  res.set_content("OK", "text/plain");
-  //});
+  svr.Post("/webhook",
+           handlers::webhook_handler(config, tg_cli));
 
   svr.Post("/api/app_opened",
-           handlers::app_opened_handler(config));
+           handlers::app_opened_handler(config, env));
 
   svr.Post("/api/register",
            handlers::register_handler(config));

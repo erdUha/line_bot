@@ -1,0 +1,19 @@
+<div
+  class="line-entry no-select"
+  onclick="openCloseLineBox()"
+  {% if line.is_enrolled %}
+    data-state="enrolled"
+  {% else %}
+    data-state="not-enrolled"
+  {% endif %}
+>
+  <div class="line-entry-primary">
+    <p class="line-entry-name">{{ line.name }}</p>
+    <p class="line-entry-course">{{ line.course }}</p>
+  </div>
+  <div class="line-entry-secondary">
+    <p class="line-entry-date">{{ line.date }}</p>
+    <p class="line-entry-day-of-day">{{ line.day_of_day }}</p>
+    <p class="line-entry-student-number">{{ line.student_number }}</p>
+  </div>
+</div>

@@ -7,3 +7,6 @@
 [submodule "deps/libpqxx"]
     path = deps/libpqxx
     url = https://github.com/jtv/libpqxx
+[submodule "deps/inja"]
+    path = deps/inja
+    url = https://github.com/pantor/inja

@@ -2,12 +2,46 @@
 
 To clone the project, use `git clone --recurse-submodules https://github.com/erdUha/line_bot.git`
 
-## Requirements on Debian/Ubuntu
+## Requirements
 
 To install all needed packages run:
 
+Fedora:
 ```bash
-sudo apt update && sudo apt install -y libssl-dev cmake postgresql gcc-14 g++-14 libpq-dev ninja-build pkg-config ca-certificates
+sudo dnf install -y openssl-devel cmake postgresql-server gcc gcc-c++ libpq-devel ninja-build pkgconf-pkg-config ca-certificates
+```
+
+Debian/Ubuntu
+```bash
+sudo apt update && sudo apt install -y libssl-dev cmake postgresql gcc g++ libpq-dev ninja-build pkg-config ca-certificates
+```
+
+## Postgres setup
+
+### Database creation
+
+Run:
+```bash
+sudo -u postgres psql
+```
+
+and then
+```
+postgres=# CREATE DATABASE line;
+\c line
+```
+
+### Fedora fix
+
+To configure Postgres for native build on Fedora run:
+```
+sudo nano /var/lib/pgsql/data/pg_hba.conf
+```
+
+And change `ident` to `scram-sha-256` in:
+
+```
+host    all             all             127.0.0.1/32            ident
 ```
 
 ## Environment setup
@@ -18,6 +52,8 @@ Sample `.env` file for native build:
 
 ```env
 PORT=8080
+WEBHOOK_SECRET='[1-256_char_secret]'
+SERVER_URL='[your_global_server_url]'
 LINE_BOT_TOKEN=[bot_token]
 DATABASE_URL='dbname=line user=[db_user] password=[db_password] host=127.0.0.1 port=5432'
 ADMIN_TG_ID=[admin_telegram_id]
@@ -29,6 +65,8 @@ Sample `.env-docker` file for docker-compose build:
 
 ```env
 PORT=8080
+WEBHOOK_SECRET='[1-256_char_secret]'
+SERVER_URL='[your_global_server_url]'
 LINE_BOT_TOKEN=[bot_token]
 DATABASE_URL='dbname=line user=[db_user] password=[db_password] host=db port=5432'
 POSTGRES_DB=line
@@ -38,6 +76,17 @@ ADMIN_TG_ID=[admin_telegram_id]
 ADMIN_USERNAME=[admin_username]
 GROUP_PASSWORD_HASH='[bcrypt_password_hash]'
 ```
+
+### Webhook secret generation using openssl
+
+Use `openssl` to create a unique secret for webhook security:
+
+```bash
+echo "WEBHOOK_SECRET='$(openssl rand -base64 192 | tr '+/' '-_' | tr -d '\n')'" >> .env
+```
+
+Note: the webhook will be set on runtime.
+
 ### Group password hash generation using bash
 
 Use `htpasswd` command from `apache2-utils` package to automatically append .env file with your group password hash:
