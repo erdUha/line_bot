@@ -33,16 +33,22 @@ postgres=# CREATE DATABASE line;
 
 ### Fedora fix
 
-To configure Postgres for native build on Fedora run:
+To configure Postgres for native build on Fedora change `pg_hba.conf`:
 ```
 sudo nano /var/lib/pgsql/data/pg_hba.conf
 ```
 
-And change `ident` to `scram-sha-256` in:
+Swap `ident` with `scram-sha-256` in:
 
 ```
-host    all             all             127.0.0.1/32            ident
+# IPv4 local connections:
+host    all             all             127.0.0.1/32            scram-sha-256
+# IPv6 local connections:
+host    all             all             ::1/128                 scram-sha-256
+
 ```
+
+Then, save file.
 
 ## Environment setup
 
