@@ -88,7 +88,7 @@ httplib::Server::Handler app_opened_handler(const Config& config, inja::Environm
               {"is_enrolled", true},
             },
             {
-              {"name", "Assignment"},
+              {"name", "Assignment 3"},
               {"course", "ISF"},
               {"date", "13.12.2026"},
               {"day_of_day", "Tuesday"},
