@@ -113,9 +113,9 @@ Run:
 
 Install docker:
 
-```bash
-sudo apt update && sudo apt install -y docker.io docker-compose
-```
+Fedora: `sudo dnf install -y docker-compose`
+
+Debian/Ubuntu: `sudo apt update && sudo apt install -y docker.io docker-compose`
 
 To run the project in docker mode use `docker compose`:
 
