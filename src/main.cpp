@@ -106,7 +106,7 @@ int main()
     return 1;
   }
 
-  auto ret_scripts = svr.set_mount_point("/scripts", "./public/js");
+  auto ret_scripts = svr.set_mount_point("/js", "./public/js");
   if (!ret_scripts)
   {
     std::cerr << "The './public/js' directory doesn't exist!" << std::endl;

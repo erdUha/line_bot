@@ -10,7 +10,6 @@ body {
   color: var(--tg-theme-text-color);
   font-family: sans;
   margin: 0;
-  padding-top: 50px;
 }
 
 button {
@@ -20,6 +19,45 @@ button {
   border: none;
   border-radius: 8px;
   font-size: 16px;
+}
+
+#loading-screen {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+
+#loading-screen[data-state="hidden"] {
+  opacity: 0;
+}
+
+#loading-screen[data-state="visible"] {
+  opacity: 1;
+}
+
+.loading-circle {
+  fill: var(--tg-theme-button-color) !important;
+}
+
+#app {
+  transition: var(--slide-animation), opacity 0.25s ease;
+  padding-top: 40px;
+}
+
+#app[data-state="hidden"] {
+  opacity: 0;
+  transform: translateY(5vh);
+  pointer-events: none;
+}
+
+#app[data-state="visible"] {
+  opacity: 1;
+  transform: translateY(0vh);
+  pointer-events: auto;
 }
 
 .just-text {
@@ -109,8 +147,8 @@ th, td {
   right: 0;
   bottom: 0;
   transition: var(--slide-animation);
-  height: 80%;
-  max-height: 80%;
+  height: 80vh;
+  max-height: 80vh;
   overflow-y: auto;
   overflow-x: hidden;
   overscroll-behavior-y: contain;
