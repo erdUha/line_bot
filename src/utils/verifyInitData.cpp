@@ -46,7 +46,7 @@ std::array<unsigned char, 32> hex_to_bytes(const std::string_view& hex)
   return bytes;
 }
 
-bool verify_init_data(const std::string& init_data_str,
+int verify_init_data(const std::string& init_data_str,
                       const std::map<std::string, std::string>& fields,
                       const std::string& bot_token)
 {
@@ -94,17 +94,19 @@ bool verify_init_data(const std::string& init_data_str,
   std::time_t now = std::time(nullptr);
   std::int64_t auth_date = std::stoll(fields.at("auth_date"));
   bool invalid_date =
-  auth_date < now - MAX_AGE ||
-  auth_date > now + MAX_FUTURE_SKEW;
+    auth_date < now - MAX_AGE ||
+    auth_date > now + MAX_FUTURE_SKEW;
+
+  if (invalid_date)
+    return -1;
 
   return
-  computed_len == 32 &&
-  CRYPTO_memcmp(
-    computed,
-    recieved_hash_bytes.data(),
-    32
-  ) == 0 &&
-  !invalid_date;
+    computed_len == 32 &&
+    CRYPTO_memcmp(
+      computed,
+      recieved_hash_bytes.data(),
+      32
+    ) == 0;
 }
 
 }

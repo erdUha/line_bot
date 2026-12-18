@@ -44,6 +44,23 @@
   <div id="line-box" data-state="hidden">
     <div class="drag-handle"></div>
   </div>
-  <script src="js/loading.js"></script>
+  <template id="line-template">
+    <div
+      class="line-entry no-select"
+      onclick="openCloseLineBox()"
+      data-state="not-enrolled"
+    >
+      <div class="line-entry-primary">
+        <p class="line-entry-name">Name</p>
+        <p class="line-entry-course">Course</p>
+      </div>
+      <div class="line-entry-secondary">
+        <p class="line-entry-date">Date</p>
+        <p class="line-entry-day-of-day">Day of day</p>
+        <p class="line-entry-student-number">67/69</p>
+      </div>
+    </div>
+  </template>
+  <script src="js/loading.js?v=2"></script>
 </body>
 </html>
