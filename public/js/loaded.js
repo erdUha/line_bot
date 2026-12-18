@@ -1,4 +1,16 @@
-linesTableBody = document.getElementById("linesTable").tBodies[0];
+const linesContainer = document.getElementById("lines-container");
+
+function addLineEntry(courseName, lineName, lineDate, reservationCount, totalStudents, is_reserved) {
+  let temp = document.getElementById("line-template");
+  let clon = temp.content.cloneNode(true);
+  clon.querySelector(".line-entry-course").textContent = courseName;
+  clon.querySelector(".line-entry-name").textContent = lineName;
+  clon.querySelector(".line-entry-date").textContent = lineDate;
+  clon.querySelector(".line-entry-student-number").textContent = `${reservationCount}/${totalStudents}`;
+  clon.querySelector(".line-entry").dataset.state = is_reserved ? "enrolled" : "not-enrolled";
+  console.log(is_reserved);
+  linesContainer.appendChild(clon);
+}
 
 function getLines() {
   fetch('/api/get_lines', {
@@ -15,16 +27,16 @@ function getLines() {
     if (data.status !== "success") {
       throw new Error(data.message || "Unknown server error");
     }
-    linesTableBody.innerHTML = ''; // clearing
+    linesContainer.innerHTML = ''; // clearing
     data.lines.forEach(line => {
-      let row = linesTableBody.insertRow();
-      row.insertCell().textContent = line.course_name;
-      row.insertCell().textContent = line.line_name;
-      row.insertCell().textContent = line.defence_date;
-      let newButton = document.createElement('BUTTON');
-      newButton.innerText = "->";
-      newButton.onclick = function() {redirectLine(line.line_id, line.is_group_work)};
-      row.insertCell().appendChild(newButton);
+      addLineEntry(
+        line.course_name,
+        line.line_name,
+        line.defence_date,
+        line.reservation_count,
+        line.total_students,
+        line.is_reserved
+      )
     });
   }).catch(error => {
     console.error("Failed to retireve data: ", error);

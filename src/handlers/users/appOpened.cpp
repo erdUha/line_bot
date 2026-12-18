@@ -8,6 +8,7 @@
 
 #include "config.hpp"
 #include "handlers/users.hpp"
+#include "handlers/lines.hpp"
 #include "utils.hpp"
 
 namespace handlers {
@@ -16,11 +17,46 @@ httplib::Server::Handler app_opened_handler(const Config& config, inja::Environm
 {
   return [config, &env](const httplib::Request& req, httplib::Response& res)
   {
-    auto json_body = nlohmann::json::parse(req.body);
-
     try
     {
+      auto json_body = nlohmann::json::parse(req.body, nullptr, false);
+
+#ifndef DEBUG
+
+      if (json_body.is_discarded() || !json_body.is_object())
+      {
+        res.status = 403;
+        nlohmann::json responseObj = {
+          {"status", "forbidden"},
+          {"message", "Invalid payload"}
+        };
+        res.set_content(responseObj.dump(), "application/json");
+        return;
+      }
+
+      if (!json_body.contains("initData"))
+      {
+        res.status = 403;
+        nlohmann::json responseObj = {
+          {"status", "forbidden"},
+          {"message", "No initData provided"}
+        };
+        res.set_content(responseObj.dump(), "application/json");
+        return;
+      }
+
       std::string init_data_str = json_body.at("initData").get<std::string>();
+
+      if (init_data_str.empty())
+      {
+        res.status = 403;
+        nlohmann::json responseObj = {
+          {"status", "forbidden"},
+          {"message", "Empty initData"}
+        };
+        res.set_content(responseObj.dump(), "application/json");
+        return;
+      }
 
       httplib::Params params;
       httplib::detail::parse_query_text(init_data_str, params);
@@ -29,14 +65,25 @@ httplib::Server::Handler app_opened_handler(const Config& config, inja::Environm
         fields[key] = value;
       }
 
-      bool valid = utils::verify_init_data(init_data_str, fields, config.bot_token);
+      int valid = utils::verify_init_data(init_data_str, fields, config.bot_token);
+
+      if (valid == -1)
+      {
+        res.status = 401;
+        nlohmann::json responseObj = {
+          {"status", "expired"},
+          {"message", "Your session is expired!"}
+        };
+        res.set_content(responseObj.dump(), "application/json");
+        return;
+      }
 
       if (!valid)
       {
-        res.status = 403;
+        res.status = 401;
         nlohmann::json responseObj = {
-          {"status", "forbidden"},
-          {"message", "Your hash wasn't verified or request expired!"}
+          {"status", "failure"},
+          {"message", "Your hash wasn't verified!"}
         };
         res.set_content(responseObj.dump(), "application/json");
         return;
@@ -76,26 +123,19 @@ httplib::Server::Handler app_opened_handler(const Config& config, inja::Environm
         return;
       }
 
+#else
+
+      std::int64_t telegram_id = 0;
+
+      pqxx::connection cx(config.database_url);
+
+      pqxx::work w{cx};
+
+#endif
+
       nlohmann::json data{
         {
-          "lines", nlohmann::json::array({
-            {
-              {"name", "Assignment 2"},
-              {"course", "ISF"},
-              {"date", "01.12.2026"},
-              {"day_of_day", "Friday"},
-              {"student_number", "13/20"},
-              {"is_enrolled", true},
-            },
-            {
-              {"name", "Assignment 3"},
-              {"course", "ISF"},
-              {"date", "13.12.2026"},
-              {"day_of_day", "Tuesday"},
-              {"student_number", "6/20"},
-              {"is_enrolled", false},
-            },
-          })
+          "lines", handlers::get_multiple_lines(w, telegram_id)
         }
       };
       const std::string index_str = env.render_file("index.html", data);

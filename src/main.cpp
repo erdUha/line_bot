@@ -5,6 +5,8 @@
 #include <inja/inja.hpp>
 #include <pqxx/pqxx>
 
+#define DEBUG 1
+
 #include "config.hpp"
 #include "handlers/all_handlers.hpp"
 

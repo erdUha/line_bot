@@ -14,6 +14,8 @@ file(GLOB_RECURSE SOURCES CONFIGURE_DEPENDS
 
 add_executable(line_bot ${SOURCES})
 
+#target_compile_definitions(line_bot PRIVATE DEBUG=1)
+
 add_subdirectory(deps/libpqxx build-pqxx)
 add_subdirectory(deps/json build-json)
 add_subdirectory(deps/inja build-inja)

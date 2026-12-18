@@ -7,7 +7,7 @@ const username = tg.initDataUnsafe?.user?.username;
 const firstName = tg.initDataUnsafe?.user?.first_name;
 const lastName = tg.initDataUnsafe?.user?.last_name;
 
-if (userId)
+if (true)//userId)
 {
   fetch('/api/app_opened', {
     method: 'POST',
@@ -17,18 +17,26 @@ if (userId)
     body: JSON.stringify({
       initData: tg.initData
     })
-  }).then(res => {
+  }).then(async res => {
     if (!res.ok) {
-      throw new Error("Unknown server error");
+      let message;
+      let text = await res.text();
+      try {
+        let data = await JSON.parse(text);
+        message = data.message;
+      } catch {
+        let message = "Unknown server error";
+      }
+      throw new Error(message);
     }
     return res.text();
   }).then(html => {
     document.getElementById("app").innerHTML = html;
     openCloseApp();
-    return loadScript("/js/loaded.js", "loaded-script");
+    return loadScript("/js/loaded.js?v=2", "loaded-script");
   }).catch(error => {
     console.error("Failed to send: ", error.message || String(error));
-    Telegram.WebApp.showAlert(error);
+    Telegram.WebApp.showAlert(error.message);
   });
 } else
 {

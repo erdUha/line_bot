@@ -1,19 +1,20 @@
 <div
   class="line-entry no-select"
   onclick="openCloseLineBox()"
-  {% if line.is_enrolled %}
+  {% if line.is_reserved %}
     data-state="enrolled"
   {% else %}
     data-state="not-enrolled"
   {% endif %}
+    data-line-id="{{ line.line_id }}"
 >
   <div class="line-entry-primary">
-    <p class="line-entry-name">{{ line.name }}</p>
-    <p class="line-entry-course">{{ line.course }}</p>
+    <p class="line-entry-name">{{ line.line_name }}</p>
+    <p class="line-entry-course">{{ line.course_name }}</p>
   </div>
   <div class="line-entry-secondary">
-    <p class="line-entry-date">{{ line.date }}</p>
-    <p class="line-entry-day-of-day">{{ line.day_of_day }}</p>
-    <p class="line-entry-student-number">{{ line.student_number }}</p>
+    <p class="line-entry-date">{{ line.defence_date }}</p>
+    <p class="line-entry-day-of-day">{{ line.day_of_week }}</p>
+    <p class="line-entry-student-number">{{ line.reservation_count }}/{{ line.total_students }}</p>
   </div>
 </div>

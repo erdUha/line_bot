@@ -17,9 +17,42 @@ httplib::Server::Handler register_handler(const Config& config)
   {
     try
     {
-      auto json_body = nlohmann::json::parse(req.body);
+      auto json_body = nlohmann::json::parse(req.body, nullptr, false);
+
+      if (json_body.is_discarded() || !json_body.is_object())
+      {
+        res.status = 403;
+        nlohmann::json responseObj = {
+          {"status", "forbidden"},
+          {"message", "Invalid payload"}
+        };
+        res.set_content(responseObj.dump(), "application/json");
+        return;
+      }
+
+      if (!json_body.contains("initData"))
+      {
+        res.status = 403;
+        nlohmann::json responseObj = {
+          {"status", "forbidden"},
+          {"message", "No initData provided"}
+        };
+        res.set_content(responseObj.dump(), "application/json");
+        return;
+      }
 
       std::string init_data_str = json_body.at("initData");
+
+      if (init_data_str.empty())
+      {
+        res.status = 403;
+        nlohmann::json responseObj = {
+          {"status", "forbidden"},
+          {"message", "Empty initData"}
+        };
+        res.set_content(responseObj.dump(), "application/json");
+        return;
+      }
 
       httplib::Params params;
       httplib::detail::parse_query_text(init_data_str, params);
@@ -28,14 +61,25 @@ httplib::Server::Handler register_handler(const Config& config)
         fields[key] = value;
       }
 
-      bool valid = utils::verify_init_data(init_data_str, fields, config.bot_token);
+      int valid = utils::verify_init_data(init_data_str, fields, config.bot_token);
+
+      if (valid == -1)
+      {
+        res.status = 401;
+        nlohmann::json responseObj = {
+          {"status", "expired"},
+          {"message", "Your session is expired!"}
+        };
+        res.set_content(responseObj.dump(), "application/json");
+        return;
+      }
 
       if (!valid)
       {
         res.status = 401;
         nlohmann::json responseObj = {
           {"status", "failure"},
-          {"message", "Your hash wasn't verified or request expired!"}
+          {"message", "Your hash wasn't verified!"}
         };
         res.set_content(responseObj.dump(), "application/json");
         return;
