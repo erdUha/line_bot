@@ -1,18 +1,9 @@
+
 const linesContainer = document.getElementById("lines-container");
 
-function addLineEntry(courseName, lineName, lineDate, reservationCount, totalStudents, is_reserved) {
-  let temp = document.getElementById("line-template");
-  let clon = temp.content.cloneNode(true);
-  clon.querySelector(".line-entry-course").textContent = courseName;
-  clon.querySelector(".line-entry-name").textContent = lineName;
-  clon.querySelector(".line-entry-date").textContent = lineDate;
-  clon.querySelector(".line-entry-student-number").textContent = `${reservationCount}/${totalStudents}`;
-  clon.querySelector(".line-entry").dataset.state = is_reserved ? "enrolled" : "not-enrolled";
-  console.log(is_reserved);
-  linesContainer.appendChild(clon);
-}
+const lineTemplate = document.getElementById("line-template");
 
-function getLines() {
+function loadLines() {
   fetch('/api/get_lines', {
     method: 'POST',
     headers: {
@@ -29,14 +20,16 @@ function getLines() {
     }
     linesContainer.innerHTML = ''; // clearing
     data.lines.forEach(line => {
-      addLineEntry(
-        line.course_name,
-        line.line_name,
-        line.defence_date,
-        line.reservation_count,
-        line.total_students,
-        line.is_reserved
-      )
+      let clon = lineTemplate.content.cloneNode(true);
+      clon.querySelector(".line-entry-course").textContent = line.course_name;
+      clon.querySelector(".line-entry-name").textContent = line.line_name;
+      clon.querySelector(".line-entry-date").textContent = line.defence_date;
+      clon.querySelector(".line-entry-student-number").textContent = `${line.reservation_count}/${line.total_students}`;
+      clon.querySelector(".line-entry").dataset.state = line.is_reserved ? "enrolled" : "not-enrolled";
+      clon.querySelector(".line-entry").addEventListener("click", () => {
+        openLineBox(line.line_id, line.course_name, line.line_name);
+      });
+      linesContainer.appendChild(clon);
     });
   }).catch(error => {
     console.error("Failed to retireve data: ", error);
@@ -125,7 +118,7 @@ function createLine() {
       throw new Error(data.message || "Unknown server error");
     }
     Telegram.WebApp.showAlert(data.message);
-    getLines();
+    loadLines();
   }).catch(error => {
     console.error("Failed to send: ", error);
     Telegram.WebApp.showAlert("Server error: " + error.message);
@@ -136,22 +129,169 @@ function createLine() {
 
 const lineBox = document.getElementById("line-box");
 const backdrop = document.getElementById("backdrop");
+const currentLineCourse = document.getElementById("current-line-course");
+const currentLineName = document.getElementById("current-line-name");
+
+const lineBoxOk = document.getElementById("line-box-ok");
+
+function openLineBox(lineId, courseName, lineName) {
+  lineBox.dataset.state = "visible";
+  backdrop.dataset.state = "visible";
+
+  lineBoxOk.classList.add("no-transition");
+  lineBoxOk.dataset.state = "hidden";
+  void lineBoxOk.offsetHeight;
+  lineBoxOk.classList.remove("no-transition");
+
+  lineBoxLoading.classList.add("no-transition");
+  lineBoxLoading.dataset.state = "visible";
+  void lineBoxLoading.offsetHeight;
+  lineBoxLoading.classList.remove("no-transition");
+
+  lineBox.style.transform = "";
+  currentLineCourse.innerText = courseName;
+  currentLineName.innerText = lineName;
+  loadReservations(lineId, false);
+}
+
+
+function closeLineBox() {
+  lineBox.dataset.state = "hidden";
+  backdrop.dataset.state = "hidden";
+  lineBoxLoading.dataset.state = "hidden";
+  //lineBoxOk.dataset.state = "hidden";
+  lineBox.style.transform = "81vh";
+}
+
+function openReservationsContainer() {
+}
+
+function loadReservations(lineId, isAnimate) {
+  fetch('/api/get_reservations', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({
+      initData: tg.initData,
+      line_id: Number(lineId)
+    }),
+    signal: AbortSignal.timeout(5000)
+  }).then(res => {
+    return res.json();
+  }).then(data => {
+    if (data.status !== "success") {
+      throw new Error(data.message || "Unknown server error");
+    }
+    openReservationsContainer();
+    //reservationsContainer.innerHTML = '';
+    let currentReservEntry = 0;
+    let pos = 1;
+
+    if (!isAnimate) {
+      reservationsContainer.classList.add("no-transition");
+    }
+    domReservEntries.forEach(entry => {
+
+      // for a reserved spot
+      if (data.reservations[currentReservEntry] && data.reservations[currentReservEntry].position == pos) {
+        entry.querySelector(".reserv-entry-name").textContent = data.reservations[currentReservEntry].reserved_by;
+        entry.dataset.state = data.reservations[currentReservEntry].is_reserved ? "occupied-by-you" : "occupied";
+        entry.onclick = null;
+        currentReservEntry++;
+      } else {
+        // for a free spot
+        entry.querySelector(".reserv-entry-name").textContent = "";
+        entry.dataset.state = "not-occupied";
+        const currentLineId = lineId;
+        const currentPos = pos;
+        entry.onclick = () => {
+          document.body.inert = true;
+          entry.dataset.state = "loading";
+          createReservation(currentLineId, currentPos);
+        };
+      }
+      pos++;
+    });
+    if (!isAnimate) {
+      void reservationsContainer.offsetHeight;
+      reservationsContainer.classList.remove("no-transition");
+    }
+    lineBoxOk.dataset.state = "visible";
+    lineBoxLoading.dataset.state = "hidden";
+    document.body.inert = false;
+    //for (let pos = 1; pos <= userCount; pos++) {
+    //  let clon = reservTemplate.content.cloneNode(true);
+    //  // only for reserved spots
+    //  if (data.reservations[currentReservEntry] && data.reservations[currentReservEntry].position == pos) {
+    //    console.log(data.reservations[currentReservEntry]);
+    //    clon.querySelector(".reserv-entry-name").textContent = data.reservations[currentReservEntry].reserved_by;
+    //    clon.querySelector(".reserv-entry-position").textContent = pos;
+    //    clon.querySelector(".reserv-entry").dataset.state = data.reservations[currentReservEntry].is_reserved ? "occupied-by-you" : "occupied";
+    //    clon.querySelector(".reserv-entry").onclick = null;
+    //    reservationsContainer.appendChild(clon);
+    //    currentReservEntry++;
+    //    continue;
+    //  }
+    //  // for free spots
+    //  clon.querySelector(".reserv-entry-position").textContent = pos;
+    //  clon.querySelector(".reserv-entry").onclick = () => {
+    //    console.log(pos);
+    //  };
+    //  reservationsContainer.appendChild(clon);
+    //}
+  }).catch(error => {
+    console.error("Failed to retireve data: ", error);
+    Telegram.WebApp.showAlert("Failed to get reservations data! " + error);
+
+    void reservationsContainer.offsetHeight;
+    reservationsContainer.classList.remove("no-transition");
+    lineBoxOk.dataset.state = "visible";
+    lineBoxLoading.dataset.state = "hidden";
+    document.body.inert = false;
+  });
+}
+
+function createReservation(lineId, pos) {
+  fetch('/api/new_reservation', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({
+      initData: tg.initData,
+      line_id: Number(lineId),
+      position: Number(pos)
+    })
+  }).then(res => {
+    return res.json();
+  }).then(data => {
+    if (data.status !== "success") {
+      throw new Error(data.message || "Unknown server error");
+    }
+    //Telegram.WebApp.showAlert(data.message);
+    loadReservations(lineId, true);
+  }).catch(error => {
+    console.error("Failed to reserve: ", error);
+    Telegram.WebApp.showAlert("Failed to reserve! " + error.message);
+
+    document.body.inert = false;
+    domReservEntries.forEach(entry => {
+      if (entry.dataset.state === "loading")
+      {
+        entry.dataset.state = "not-occupied";
+      }
+    });
+  });
+}
 
 let startY = 0;
 let currentY = 0;
 let startTime = 0;
 let gestureMode = null; // "drag" | "scroll" | null
 
-function setLineBoxState(next) {
-  lineBox.style.transform = "";
-  lineBox.dataset.state = next;
-  backdrop.dataset.state = next;
-}
-
-function openCloseLineBox() {
-  const next = lineBox.dataset.state === "visible" ? "hidden" : "visible";
-  setLineBoxState(next);
-}
+// Prevent Telegram Mini App swipe-to-close from hijacking sheet drags
+window.Telegram?.WebApp?.disableVerticalSwipes?.();
 
 lineBox.addEventListener("touchstart", (e) => {
   if (lineBox.dataset.state !== "visible" || e.touches.length !== 1) return;
@@ -165,36 +305,41 @@ lineBox.addEventListener("touchstart", (e) => {
 lineBox.addEventListener("touchmove", (e) => {
   if (lineBox.dataset.state !== "visible" || e.touches.length !== 1) return;
 
-  const deltaY = e.touches[0].clientY - startY;
+  const touchY = e.touches[0].clientY;
+  const deltaY = touchY - startY;
 
-  if (gestureMode === null && Math.abs(deltaY) > 5) {
-    gestureMode = (deltaY > 0 && lineBox.scrollTop <= 0) ? "drag" : "scroll";
+  if (gestureMode === null) {
+    if (Math.abs(deltaY) <= 5) return;
+    // <= 1 handles fractional DPR scrollTop values on mobile screens
+    gestureMode = (deltaY > 0 && lineBoxOk.scrollTop <= 1) ? "drag" : "scroll";
+    if (gestureMode === "drag") {
+      startY = touchY;
+      startTime = Date.now();
+    }
   }
 
   if (gestureMode !== "drag") return;
-
   if (e.cancelable) e.preventDefault();
 
-  currentY = Math.max(0, deltaY);
+  currentY = Math.max(0, touchY - startY);
   lineBox.classList.add("dragging");
   lineBox.style.transform = `translate3d(0, ${currentY}px, 0)`;
 }, { passive: false });
 
-function finishTouch() {
-  if (gestureMode !== "drag") {
-    gestureMode = null;
-    return;
-  }
-
+function finishTouch(e) {
+  const wasDragging = gestureMode === "drag";
   gestureMode = null;
+
   lineBox.classList.remove("dragging");
   lineBox.style.transform = "";
+
+  if (!wasDragging || e.type === "touchcancel") return;
 
   const elapsed = Math.max(Date.now() - startTime, 1);
   const velocity = currentY / elapsed;
 
   if (currentY > 120 || (currentY > 40 && velocity > 0.45)) {
-    setLineBoxState("hidden");
+    closeLineBox();
   }
 }
 

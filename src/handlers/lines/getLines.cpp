@@ -18,45 +18,6 @@ std::string to_dotted_date(std::string_view iso) {
   return std::format("{}.{}.{}", iso.substr(8, 2), iso.substr(5, 2), iso.substr(0, 4));
 }
 
-nlohmann::json get_one_line(pqxx::work& w, const std::int64_t line_id)
-{
-  nlohmann::json select_line;
-
-  for (auto [q_li, q_cn, q_lin, q_dd, q_igw, q_ti, q_fn, q_ln] :
-        w.query<int64_t,
-                std::string,
-                std::string,
-                std::string,
-                bool,
-                std::int64_t,
-                std::string,
-                std::string>(
-          "SELECT l.line_id, l.course_name,"
-          "  l.line_name, l.defence_date, l.is_group_work,"
-          "  u.telegram_id, u.first_name, u.last_name"
-          "  FROM lines l"
-          "  JOIN users u"
-          "  ON l.creator_id = u.telegram_id"
-          "  WHERE l.line_id = $1 LIMIT 1",
-          line_id
-        )
-      )
-  {
-    select_line = {
-      {"line_id", q_li},
-      {"course_name", q_cn},
-      {"line_name", q_lin},
-      {"defence_date", to_dotted_date(q_dd)},
-      {"is_group_work", q_igw},
-      {"creator_id", q_ti},
-      {"creator_first_name", q_fn},
-      {"creator_last_name", q_ln}
-    };
-  }
-
-  return select_line;
-}
-
 nlohmann::json get_multiple_lines(pqxx::work& w, int64_t user_telegram_id)
 {
   nlohmann::json select_lines = nlohmann::json::array();
@@ -227,31 +188,13 @@ httplib::Server::Handler get_lines_handler(const Config& config)
 
 #endif
 
-      nlohmann::json responseObj;
+      nlohmann::json select_multiple_lines = get_multiple_lines(w, user_telegram_id);
 
-      if (json_body.contains("line_id"))
-      {
-        nlohmann::json select_one_line = get_one_line(
-          w,
-          json_body.at("line_id").get<std::int64_t>()
-        );
-
-        responseObj = {
-          {"status", "success"},
-          {"message", "OK"},
-          {"line", select_one_line}
-        };
-      }
-      else
-      {
-        nlohmann::json select_multiple_lines = get_multiple_lines(w, user_telegram_id);
-
-        responseObj = {
-          {"status", "success"},
-          {"message", "OK"},
-          {"lines", select_multiple_lines}
-        };
-      }
+      nlohmann::json responseObj = {
+        {"status", "success"},
+        {"message", "OK"},
+        {"lines", select_multiple_lines}
+      };
 
       res.set_content(responseObj.dump(), "application/json");
     }

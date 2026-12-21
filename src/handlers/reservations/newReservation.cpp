@@ -19,6 +19,8 @@ httplib::Server::Handler new_reservation_handler(const Config& config)
     {
       auto json_body = nlohmann::json::parse(req.body, nullptr, false);
 
+#ifndef DEBUG
+
       if (json_body.is_discarded() || !json_body.is_object())
       {
         res.status = 403;
@@ -116,7 +118,43 @@ httplib::Server::Handler new_reservation_handler(const Config& config)
         return;
       }
 
-      const std::int64_t line_id = json_body.at("line_id").get<std::int64_t>();
+#else
+
+      pqxx::connection cx(config.database_url);
+
+      pqxx::work w{cx};
+
+      std::int64_t creator_id = 0;
+
+#endif
+
+      auto find_line_id = json_body.find("line_id");
+      if (find_line_id == json_body.end() || !find_line_id->is_number_integer())
+      {
+        res.status = 400;
+        nlohmann::json responseObj = {
+          {"status", "failure"},
+          {"message", "No line_id in body or not integer!"}
+        };
+        res.set_content(responseObj.dump(), "application/json");
+        return;
+      }
+
+      const std::int64_t line_id = find_line_id->get<std::int64_t>();
+
+      auto find_position = json_body.find("position");
+      if (find_position == json_body.end() || !find_position->is_number_integer())
+      {
+        res.status = 400;
+        nlohmann::json responseObj = {
+          {"status", "failure"},
+          {"message", "No position in body or not integer!"}
+        };
+        res.set_content(responseObj.dump(), "application/json");
+        return;
+      }
+
+      const int position = find_position->get<int>();
 
       bool is_group_work = false;
 
@@ -129,28 +167,6 @@ httplib::Server::Handler new_reservation_handler(const Config& config)
       {
         is_group_work = group_work;
       }
-
-      for (auto&& unused : w.query<int>(
-              "SELECT position FROM reservations "
-              "  WHERE reserved_by_id = $1"
-              "  AND   line_id = $2",
-              pqxx::params{
-                creator_id,
-                line_id
-              }
-            )
-          )
-      {
-        res.status = 401;
-        nlohmann::json responseObj = {
-          {"status", "failure"},
-          {"message", "You already have a reservation!"}
-        };
-        res.set_content(responseObj.dump(), "application/json");
-        return;
-      }
-
-      const int position = json_body.at("position").get<int>();
 
       std::int64_t user_count = w.query_value<std::int64_t>(
         "SELECT COUNT(*) FROM users"
@@ -201,7 +217,12 @@ httplib::Server::Handler new_reservation_handler(const Config& config)
 
       w.exec("INSERT INTO reservations"
              "  (line_id, position, reserved_by_id)"
-             "  VALUES ($1, $2, $3)",
+             "  VALUES ($1, $2, $3)"
+             "  ON CONFLICT (line_id, reserved_by_id)"
+             "  DO UPDATE SET"
+             "    position = EXCLUDED.position"
+             "  WHERE reservations.line_id = EXCLUDED.line_id"
+             "  AND   reservations.reserved_by_id = EXCLUDED.reserved_by_id",
              pqxx::params{
                line_id,
                position,

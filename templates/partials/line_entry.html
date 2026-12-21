@@ -1,6 +1,9 @@
 <div
   class="line-entry no-select"
-  onclick="openCloseLineBox()"
+  onclick="openLineBox(this.dataset.line_id, this.dataset.course_name, this.dataset.line_name)"
+  data-line_id="{{ line.line_id }}"
+  data-course_name="{{ line.course_name }}"
+  data-line_name="{{ line.line_name }}"
   {% if line.is_reserved %}
     data-state="enrolled"
   {% else %}
