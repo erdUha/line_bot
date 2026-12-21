@@ -121,11 +121,6 @@ int main()
     res.set_file_content("./public/html/loading.html");
   });
 
-  // TODO: delete
-  svr.Get("/line", [](const auto& req, auto& res) {
-    res.set_file_content("./public/html/line.html");
-  });
-
   svr.Post("/webhook",
            handlers::webhook_handler(config, tg_cli));
 

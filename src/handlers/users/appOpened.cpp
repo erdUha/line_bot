@@ -21,8 +21,6 @@ httplib::Server::Handler app_opened_handler(const Config& config, inja::Environm
     {
       auto json_body = nlohmann::json::parse(req.body, nullptr, false);
 
-#ifndef DEBUG
-
       if (json_body.is_discarded() || !json_body.is_object())
       {
         res.status = 403;
@@ -33,6 +31,8 @@ httplib::Server::Handler app_opened_handler(const Config& config, inja::Environm
         res.set_content(responseObj.dump(), "application/json");
         return;
       }
+
+#ifndef DEBUG
 
       if (!json_body.contains("initData"))
       {
@@ -72,7 +72,7 @@ httplib::Server::Handler app_opened_handler(const Config& config, inja::Environm
         res.status = 401;
         nlohmann::json responseObj = {
           {"status", "expired"},
-          {"message", "Your session is expired!"}
+          {"message", "Your session is expired! Try reloading the app."}
         };
         res.set_content(responseObj.dump(), "application/json");
         return;
@@ -133,13 +133,24 @@ httplib::Server::Handler app_opened_handler(const Config& config, inja::Environm
 
 #endif
 
+      std::int64_t user_count = w.query_value<std::int64_t>(
+        "SELECT COUNT(*) FROM users"
+      );
+
       nlohmann::json data{
         {
           "lines", handlers::get_multiple_lines(w, telegram_id)
         }
       };
       const std::string index_str = env.render_file("index.html", data);
-      res.set_content(index_str, "text/html");
+
+      nlohmann::json responseObj = {
+        {"status", "success"},
+        {"user_count", user_count},
+        {"page", index_str}
+      };
+
+      res.set_content(responseObj.dump(), "application/json");
     }
     catch (std::exception const &e)
     {

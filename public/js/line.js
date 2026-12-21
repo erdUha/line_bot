@@ -169,45 +169,6 @@ function openReserveDialog() {
   reserveDialog.showModal();
 }
 
-function createReservation() {
-  if (Number.isNaN(positionInput.valueAsNumber)) {
-    Telegram.WebApp.showAlert("Enter the position to reserve!");
-    return;
-  }
-  if (positionInput.valueAsNumber < Number(positionInput.min)) {
-    Telegram.WebApp.showAlert("Cannot go under " + positionInput.min + "!");
-    return;
-  }
-  if (positionInput.valueAsNumber > Number(positionInput.max)) {
-    Telegram.WebApp.showAlert("Cannot go over " + positionInput.max + "!");
-    return;
-  }
-  fetch('/api/new_reservation', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json'
-    },
-    body: JSON.stringify({
-      initData: tg.initData,
-      position: positionInput.valueAsNumber,
-      line_id: lineId
-    })
-  }).then(res => {
-    return res.json();
-  }).then(data => {
-    if (data.status !== "success") {
-      throw new Error(data.message || "Unknown server error");
-    }
-    Telegram.WebApp.showAlert(data.message);
-    getReservations(lineId);
-  }).catch(error => {
-    console.error("Failed to send: ", error);
-    Telegram.WebApp.showAlert(error.message);
-  });
-
-  reserveDialog.close();
-}
-
 const reservationRemovalConfirmationDialog = document.getElementById("reservationRemovalConfirmationDialog");
 
 function openReservationRemovalConfirmationDialog() {
