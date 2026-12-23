@@ -51,7 +51,7 @@ httplib::Server::Handler webhook_handler(const Config& config, httplib::Client& 
               {
                 {
                   {"text", "Open Mini App"},
-                  {"web_app", {{"url", "https://netbok.mulard-albacore.ts.net/"}}}
+                  {"web_app", {{"url", config.server_url}}}
                 }
               }
             }}
