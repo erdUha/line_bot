@@ -45,9 +45,9 @@ nlohmann::json get_multiple_lines(pqxx::work& w, int64_t user_telegram_id)
           "       COALESCE(BOOL_OR(r.reserved_by_id = $1), false) AS is_reserved"
           "  FROM lines l"
           "  JOIN users u"
-          "  ON l.creator_id = u.telegram_id"
+          "    ON l.creator_id = u.telegram_id"
           "  LEFT JOIN reservations r"
-          "  ON l.line_id = r.line_id"
+          "    ON l.line_id = r.line_id"
           "  WHERE l.defence_date >= CURRENT_DATE"
           "  GROUP BY l.line_id, u.telegram_id"
           "  ORDER BY l.defence_date",

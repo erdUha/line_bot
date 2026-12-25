@@ -26,7 +26,7 @@ function initSpots() {
     };
     reservationsContainer.appendChild(clon);
   }
-  domReservEntries = reservationsContainer.querySelectorAll(".reserv-entry");
+  domReservEntries = reservationsContainer.querySelectorAll(".reserv-entry-container");
 }
 
 if (true)//userId)
@@ -52,13 +52,12 @@ if (true)//userId)
     initSpots();
     app.innerHTML = data.page;
     openCloseApp();
-    return loadScript("/js/loaded.js?v=3", "loaded-script");
+    return loadScript("/js/loaded.js?v=7", "loaded-script");
   }).catch(error => {
     console.error("Failed to send: ", error.message || String(error));
     Telegram.WebApp.showAlert(error.message);
   });
-} else
-{
+} else {
   alert("Not running inside Telegram.");
 }
 

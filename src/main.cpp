@@ -49,17 +49,17 @@ int main()
     creating_tables.exec(
       "CREATE TABLE IF NOT EXISTS users ("
       "  telegram_id BIGINT PRIMARY KEY,"
-      "  username VARCHAR(255) UNIQUE,"
-      "  first_name VARCHAR(255) NOT NULL,"
-      "  last_name VARCHAR(255)"
+      "  username VARCHAR(32) UNIQUE,"
+      "  first_name VARCHAR(16) NOT NULL,"
+      "  last_name VARCHAR(16)"
       ");"
     );
 
     creating_tables.exec(
       "CREATE TABLE IF NOT EXISTS lines ("
       "  line_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,"
-      "  course_name VARCHAR(255) NOT NULL,"
-      "  line_name VARCHAR(255),"
+      "  course_name VARCHAR(64) NOT NULL,"
+      "  line_name VARCHAR(64),"
       "  is_group_work BOOLEAN NOT NULL,"
       "  defence_date DATE NOT NULL,"
       "  creator_id BIGINT,"

@@ -1,6 +1,7 @@
 :root {
   --shadow-normal: 0 0 9px #0006;
   --shadow-hover: 0 0 5px #000a;
+  --shadow-hover-inactive: 0 0 5px #0003;
   --shadow-inactive: 0 0 7px #0002;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --slide-animation: transform 0.25s var(--ease-out);
@@ -109,13 +110,15 @@ th, td {
   overflow: hidden;
   border-radius: 0.75rem;
   border-top: solid 3px;
-  box-shadow: var(--shadow-normal);
-  border-color: var(--tg-theme-button-color, #40a7e3);
   background-color:var(--tg-theme-bg-color, #fff);
   padding: 10px 20px;
   margin: 20px 30px;
   display: flex;
   gap: 20px;
+  transition:
+    box-shadow 0.1s ease-out,
+    transform 0.1s ease-out,
+    background-color 0.1s ease-out;
 }
 
 .line-entry[data-state="enrolled"] {
@@ -124,11 +127,8 @@ th, td {
 }
 
 .line-entry[data-state="not-enrolled"] {
-  /*animation: pulse-border 1s ease-in-out infinite;*/
-  transition:
-    box-shadow 0.1s ease-out,
-    transform 0.1s ease-out,
-    background-color 0.1s ease-out;
+  border-color: var(--tg-theme-button-color, #40a7e3);
+  box-shadow: var(--shadow-normal);
 }
 
 .line-entry[data-state="not-enrolled"]::before {
@@ -149,10 +149,18 @@ th, td {
   animation: top-wave-flow 1s linear infinite;
 }
 
-.line-entry[data-state="not-enrolled"]:hover {
-  box-shadow: var(--shadow-hover);
-  background-color: color-mix(in srgb, var(--tg-theme-bg-color, #fff) 96%, black);
-  transform: translateY(2px);
+@media (hover: hover) {
+  .line-entry[data-state="not-enrolled"]:hover {
+    box-shadow: var(--shadow-hover);
+    background-color: color-mix(in srgb, var(--tg-theme-bg-color, #fff) 97%, black);
+    transform: translateY(2px);
+  }
+
+  .line-entry[data-state="enrolled"]:hover {
+    box-shadow: var(--shadow-hover-inactive);
+    background-color: color-mix(in srgb, var(--tg-theme-bg-color, #fff) 97%, black);
+    transform: translateY(2px);
+  }
 }
 
 @keyframes top-wave-flow {
@@ -179,9 +187,9 @@ th, td {
   margin-bottom: 0;
 }
 
-.line-entry-day-of-day {
+.line-entry-day-of-week {
   color: var(--tg-theme-hint-color, rgba(128, 128, 128, 0.75));
-  font-size: 0.7em;
+  font-size: 0.8em;
   margin-top: 0;
 }
 
@@ -305,108 +313,154 @@ th, td {
 
 #reservations-container {
   margin-top: 2rem;
+  overflow: hidden;
+  width: 100%;
 }
 
-.reserv-entry {
+.reserv-entry-container {
   position: relative;
-  overflow: hidden;
-  gap: 20px;
-  height: 4rem;
+  width: 100%;
   margin: 0.75rem 1rem;
-  border-radius: 1rem;
   display: flex;
+  flex-direction: row;
+  gap: 1.25rem;
+  transition: transform 0.25s var(--ease-out);
+}
+
+.reserv-entry-container[data-state="clicked"] {
+  transform: translateX(-5.85rem);
+}
+
+#reserv-entry-remove-button {
+  display: none;
+  flex: none;
+  height: 4rem;
+  width: 4rem;
+  padding: 0.3rem;
+  border-radius: 1rem;
+  background-color: #e55;
+  box-shadow: var(--shadow-normal);
+  color: var(--tg-theme-button-text-color, #fff);
+
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  transition:
+    box-shadow 0.1s ease-out,
+    transform 0.1s ease-out,
+    background-color 0.1s ease-out;
+}
+
+#reserv-entry-remove-button::before {
+  transition: var(--scale-animation);
+}
+
+@media (hover: hover) {
+  #reserv-entry-remove-button[data-state="not-loading"]:hover {
+    box-shadow: var(--shadow-hover);
+    transform: translateY(2px);
+  }
+}
+
+#reserv-entry-remove-button[data-state="loading"] #reserv-entry-remove-button-icon {
+  display: none !important;
+}
+
+#reserv-entry-remove-button[data-state="loading"] .loader {
+  display: flex !important;
+}
+
+
+.reserv-entry {
+  flex: none;
+  position: relative;
+  background-color: var(--tg-theme-bg-color, #fff);
+  width: calc(100% - 5.85rem);
+  height: 4rem;
+  border-radius: 1rem;
+  overflow: hidden;
+  display: flex;
+  gap: 1.25rem;
   flex-direction: row;
   font-size: 1rem;
   padding: 0.3rem 2rem;
-  /*transition: color 0.25s var(--ease-out);*/
+  transition:
+    width 0.25s var(--ease-out),
+    box-shadow 0.1s ease-out,
+    transform 0.1s ease-out;
 }
 
 .reserv-entry::before {
+  z-index: 1;
+  box-shadow: none;
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 100%; 
+  pointer-events: none;
+  background-color: var(--tg-theme-button-color, #40a7e3);
   transition: var(--scale-animation);
+}
+
+@media (hover: hover) {
+  .reserv-entry[data-state="not-occupied"]:hover,
+  .reserv-entry[data-state="occupied-by-you"]:hover {
+    box-shadow: var(--shadow-hover);
+    background-color: color-mix(in srgb, var(--tg-theme-bg-color, #fff) 97%, black);
+    transform: translateX(2px);
+  }
 }
 
 .reserv-entry[data-state="occupied"] {
   color: var(--tg-theme-text-color, #000);
-  background-color: var(--tg-theme-bg-color, #fff);
   box-shadow: var(--shadow-inactive);
 }
 
 .reserv-entry[data-state="occupied-by-you"] {
-  /*border-left: solid 0.25rem var(--tg-theme-button-color, #40a7e3);*/
   color: var(--tg-theme-text-color, #000);
-  background-color: var(--tg-theme-bg-color, #fff);
   box-shadow: var(--shadow-normal);
 }
 
 .reserv-entry[data-state="occupied-by-you"]::before {
-  z-index: 1;
-  box-shadow: none;
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 0;
   width: 0.6rem;
-  height: 100%; 
-  pointer-events: none;
-  background-color: var(--tg-theme-button-color, #40a7e3);
 }
 
 .reserv-entry[data-state="not-occupied"] {
   color: var(--tg-theme-button-text-color, #fff);
-  background-color: var(--tg-theme-button-color, #40a7e3);
   box-shadow: var(--shadow-normal);
 }
 
 .reserv-entry[data-state="not-occupied"] .reserv-entry-name {
-  color: transparent !important;
 }
 
 .reserv-entry[data-state="not-occupied"]::before {
-  z-index: 1;
-  box-shadow: none;
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 0;
   width: 100%;
-  height: 100%; 
-  pointer-events: none;
-  background-color: var(--tg-theme-button-color, #40a7e3);
-  border-radius: 1rem;
 }
 
 .reserv-entry[data-state="loading"] {
   color: var(--tg-theme-button-text-color, #fff);
-  background-color: var(--tg-theme-button-color, #40a7e3);
-  box-shadow: var(--shadow-normal);
+  box-shadow: none;
+  background-color: color-mix(in srgb, var(--tg-theme-bg-color, #fff) 97%, black);
 }
 
 .reserv-entry[data-state="loading"]::before {
-  z-index: 1;
-  box-shadow: none;
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 0;
   width: 100%;
-  height: 100%; 
-  pointer-events: none;
-  background-color: var(--tg-theme-button-color, #40a7e3);
-  border-radius: 1rem;
 }
 
 .reserv-entry[data-state="loading"] .reserv-entry-second .reserv-entry-position {
   display: none !important;
 }
 
-.reserv-entry[data-state="loading"] .reserv-entry-second .reserv-entry-loading {
+.reserv-entry[data-state="loading"] .reserv-entry-second .loader {
   display: flex !important;
 }
 
 .reserv-entry-first {
   z-index: 0;
   display: flex;
-  height: 100%;
+  overflow-wrap: anywhere;
   flex: 4;
   align-items: center;
 }
@@ -415,7 +469,6 @@ th, td {
   display: flex;
   flex-direction: row;
   z-index: 1;
-  height: 100%;
   flex: 1;
   align-items: center;
   justify-content: flex-end;
@@ -428,7 +481,7 @@ th, td {
   text-align: right;
 }
 
-.reserv-entry-loading {
+.loader {
   display: none;
   flex: none; 
   min-width: 0;
@@ -442,6 +495,21 @@ th, td {
 
 @keyframes spin {
   to { transform: rotate(360deg); }
+}
+
+#remove-reservation-button {
+  position: relative;
+  overflow: hidden;
+  gap: 20px;
+  height: 4rem;
+  width: 10rem;
+  margin: 0.75rem 1rem;
+  border-radius: 1rem;
+  display: flex;
+  flex-direction: row;
+  font-size: 1rem;
+  padding: 0.3rem 2rem;
+  /*transition: color 0.25s var(--ease-out);*/
 }
 
 .new-line-button {
@@ -460,10 +528,12 @@ th, td {
     background-color 0.1s ease-out;
 }
 
-.new-line-button:hover {
-  box-shadow: var(--shadow-hover);
-  background-color: color-mix(in srgb, var(--tg-theme-button-color, #40a7e3) 93%, black);
-  transform: translateY(2px);
+@media (hover: hover) {
+  .new-line-button:hover {
+    box-shadow: var(--shadow-hover);
+    background-color: color-mix(in srgb, var(--tg-theme-button-color, #40a7e3) 93%, black);
+    transform: translateY(2px);
+  }
 }
 
 .new-line-button h3 {

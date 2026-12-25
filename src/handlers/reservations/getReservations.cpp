@@ -37,11 +37,65 @@ nlohmann::json get_all_reservations(pqxx::work& w, const std::int64_t& line_id, 
     select_reservations.push_back({
       {"position", q_p},
       {"reserved_by", q_rb},
-      {"is_reserved", q_ir}
+      {"is_reserved_by_you", q_ir}
     });
   }
 
   return select_reservations;
+}
+
+nlohmann::json get_lines_update(pqxx::work& w, const std::int64_t& user_tg_id)
+{
+  nlohmann::json select_lines = nlohmann::json::array();
+
+  for (auto [q_li, q_cn, q_ln, q_dd, q_dow, q_igw, q_fn, q_rc, q_ts, q_ir] :
+        w.query<int64_t,
+                std::string,
+                std::string,
+                std::string,
+                std::string,
+                bool,
+                std::string,
+                int,
+                int,
+                bool>(
+          "SELECT l.line_id,"
+          "       l.course_name,"
+          "       l.line_name,"
+          "       l.defence_date,"
+          "       TO_CHAR(l.defence_date, 'FMDay') AS day_of_week,"
+          "       l.is_group_work,"
+          "       u.first_name,"
+          "       COUNT(r.line_id) as reservation_count,"
+          "       (SELECT COUNT(*) FROM users) as total_students,"
+          "       COALESCE(BOOL_OR(r.reserved_by_id = $1), false) AS is_reserved"
+          "  FROM lines l"
+          "  JOIN users u"
+          "  ON l.creator_id = u.telegram_id"
+          "  LEFT JOIN reservations r"
+          "  ON l.line_id = r.line_id"
+          "  WHERE l.defence_date >= CURRENT_DATE"
+          "  GROUP BY l.line_id, u.telegram_id"
+          "  ORDER BY l.defence_date",
+          user_tg_id
+        )
+      )
+  {
+    select_lines.push_back({
+      {"line_id", q_li},
+      {"course_name", q_cn},
+      {"line_name", q_ln},
+      {"defence_date", to_dotted_date(q_dd)},
+      {"day_of_week", q_dow},
+      {"is_group_work", q_igw},
+      {"creator_first_name", q_fn},
+      {"reservation_count", q_rc},
+      {"total_students", q_ts},
+      {"is_reserved", q_ir}
+    });
+  }
+
+  return select_lines;
 }
 
 httplib::Server::Handler get_reservations_handler(const Config& config)
@@ -180,11 +234,14 @@ httplib::Server::Handler get_reservations_handler(const Config& config)
         "SELECT COUNT(*) FROM users"
       );
 
+      nlohmann::json lines_update = get_lines_update(w, user_telegram_id);
+
       nlohmann::json responseObj = {
         {"status", "success"},
         {"message", "OK"},
         {"reservations", select_all_reservations},
-        {"user_count", user_count}
+        {"user_count", user_count},
+        {"lines_update", lines_update}
       };
 
       res.set_content(responseObj.dump(), "application/json");

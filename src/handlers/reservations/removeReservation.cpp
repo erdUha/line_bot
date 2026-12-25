@@ -116,7 +116,19 @@ httplib::Server::Handler remove_reservation_handler(const Config& config)
         return;
       }
 
-      const std::int64_t line_id = json_body.at("line_id").get<std::int64_t>();
+      auto find_line_id = json_body.find("line_id");
+      if (find_line_id == json_body.end() || !find_line_id->is_number_integer())
+      {
+        res.status = 400;
+        nlohmann::json responseObj = {
+          {"status", "failure"},
+          {"message", "No line_id in body or not integer!"}
+        };
+        res.set_content(responseObj.dump(), "application/json");
+        return;
+      }
+
+      const std::int64_t line_id = find_line_id->get<std::int64_t>();
 
       int check_if_reserved = 0;
 

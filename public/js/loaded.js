@@ -24,8 +24,10 @@ function loadLines() {
       clon.querySelector(".line-entry-course").textContent = line.course_name;
       clon.querySelector(".line-entry-name").textContent = line.line_name;
       clon.querySelector(".line-entry-date").textContent = line.defence_date;
+      clon.querySelector(".line-entry-day-of-week").textContent = line.day_of_week;
       clon.querySelector(".line-entry-student-number").textContent = `${line.reservation_count}/${line.total_students}`;
       clon.querySelector(".line-entry").dataset.state = line.is_reserved ? "enrolled" : "not-enrolled";
+      clon.querySelector(".line-entry").dataset.line_id = line.line_id;
       clon.querySelector(".line-entry").addEventListener("click", () => {
         openLineBox(line.line_id, line.course_name, line.line_name);
       });
@@ -44,6 +46,8 @@ function openRegisterDialog(adminUsername) {
   registerInfo.innerText = "Note: ask @" + adminUsername + " for group password";
   registerDialog.showModal();
 }
+
+registerDialog.close();
 
 function register() {
   const group_password = document.getElementById("groupPassword");
@@ -163,10 +167,41 @@ function closeLineBox() {
   lineBox.style.transform = "81vh";
 }
 
-function openReservationsContainer() {
+function updateLines(linesUpdate) {
+  linesContainer.innerHTML = ''; // clearing
+  linesUpdate.forEach(line => {
+    let clon = lineTemplate.content.cloneNode(true);
+    clon.querySelector(".line-entry-course").textContent = line.course_name;
+    clon.querySelector(".line-entry-name").textContent = line.line_name;
+    clon.querySelector(".line-entry-date").textContent = line.defence_date;
+    clon.querySelector(".line-entry-day-of-week").textContent = line.day_of_week;
+    clon.querySelector(".line-entry-student-number").textContent = `${line.reservation_count}/${line.total_students}`;
+    clon.querySelector(".line-entry").dataset.state = line.is_reserved ? "enrolled" : "not-enrolled";
+    clon.querySelector(".line-entry").dataset.line_id = line.line_id;
+    clon.querySelector(".line-entry").addEventListener("click", () => {
+      openLineBox(line.line_id, line.course_name, line.line_name);
+    });
+    linesContainer.appendChild(clon);
+  });
 }
 
+function setTextDelayed(el, text, delayMs) {
+  clearTimeout(el._textTimer);
+  if (delayMs <= 0) {
+    el.textContent = text;
+    return;
+  }
+  el._textTimer = setTimeout(() => {
+    el.textContent = text;
+  }, delayMs);
+}
+
+const reservEntryRemoveButton = document.getElementById("reserv-entry-remove-button");
+
+let currentLoadId = 0;
+
 function loadReservations(lineId, isAnimate) {
+  const loadId = ++currentLoadId;
   fetch('/api/get_reservations', {
     method: 'POST',
     headers: {
@@ -180,35 +215,60 @@ function loadReservations(lineId, isAnimate) {
   }).then(res => {
     return res.json();
   }).then(data => {
+    if (currentLoadId !== loadId) return;
     if (data.status !== "success") {
       throw new Error(data.message || "Unknown server error");
     }
-    openReservationsContainer();
-    //reservationsContainer.innerHTML = '';
     let currentReservEntry = 0;
     let pos = 1;
 
     if (!isAnimate) {
       reservationsContainer.classList.add("no-transition");
     }
-    domReservEntries.forEach(entry => {
+    domReservEntries.forEach(entryContainer => {
+      const entry = entryContainer.querySelector(".reserv-entry");
+
+      entryContainer.dataset.state = "not-clicked";
 
       // for a reserved spot
       if (data.reservations[currentReservEntry] && data.reservations[currentReservEntry].position == pos) {
         entry.querySelector(".reserv-entry-name").textContent = data.reservations[currentReservEntry].reserved_by;
-        entry.dataset.state = data.reservations[currentReservEntry].is_reserved ? "occupied-by-you" : "occupied";
-        entry.onclick = null;
+        if (data.reservations[currentReservEntry].is_reserved_by_you) {
+          entryContainer.append(reservEntryRemoveButton);
+          reservEntryRemoveButton.style.display = "flex";
+          entry.dataset.state = "occupied-by-you";
+
+          entry.onclick = () => {
+            entryContainer.dataset.state =
+              entryContainer.dataset.state === "clicked" ? "not-clicked" : "clicked";
+          };
+
+          let currentPos = pos;
+          reservEntryRemoveButton.onclick = () => {
+            document.body.inert = true;
+            reservEntryRemoveButton.dataset.state = "loading";
+            removeReservation(lineId, currentPos);
+          };
+        } else {
+          entry.onclick = null;
+          entry.dataset.state = "occupied";
+        }
+        
         currentReservEntry++;
       } else {
         // for a free spot
-        entry.querySelector(".reserv-entry-name").textContent = "";
+        if (isAnimate) {
+          setTextDelayed(entry.querySelector(".reserv-entry-name"), "", 150);
+        } else {
+          entry.querySelector(".reserv-entry-name").textContent = "";
+        }
         entry.dataset.state = "not-occupied";
         const currentLineId = lineId;
         const currentPos = pos;
         entry.onclick = () => {
           document.body.inert = true;
           entry.dataset.state = "loading";
-          createReservation(currentLineId, currentPos);
+          createReservation(currentLineId, currentPos, entry);
         };
       }
       pos++;
@@ -219,7 +279,10 @@ function loadReservations(lineId, isAnimate) {
     }
     lineBoxOk.dataset.state = "visible";
     lineBoxLoading.dataset.state = "hidden";
+    reservEntryRemoveButton.dataset.state = "not-loading"
     document.body.inert = false;
+
+    updateLines(data.lines_update);
     //for (let pos = 1; pos <= userCount; pos++) {
     //  let clon = reservTemplate.content.cloneNode(true);
     //  // only for reserved spots
@@ -252,7 +315,7 @@ function loadReservations(lineId, isAnimate) {
   });
 }
 
-function createReservation(lineId, pos) {
+function createReservation(lineId, pos, domEntry) {
   fetch('/api/new_reservation', {
     method: 'POST',
     headers: {
@@ -276,12 +339,35 @@ function createReservation(lineId, pos) {
     Telegram.WebApp.showAlert("Failed to reserve! " + error.message);
 
     document.body.inert = false;
-    domReservEntries.forEach(entry => {
-      if (entry.dataset.state === "loading")
-      {
-        entry.dataset.state = "not-occupied";
-      }
-    });
+    domEntry.dataset.state = "not-occupied";
+  });
+}
+
+function removeReservation(lineId, pos) {
+  fetch('/api/remove_reservation', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({
+      initData: tg.initData,
+      line_id: Number(lineId),
+      position: Number(pos)
+    })
+  }).then(res => {
+    return res.json();
+  }).then(data => {
+    if (data.status !== "success") {
+      throw new Error(data.message || "Unknown server error");
+    }
+    //Telegram.WebApp.showAlert(data.message);
+    loadReservations(lineId, true);
+  }).catch(error => {
+    console.error("Failed to remove reservation: ", error);
+    Telegram.WebApp.showAlert("Failed to remove reservation! " + error.message);
+
+    document.body.inert = false;
+    reservEntryRemoveButton.dataset.state = "not-loading"
   });
 }
 
