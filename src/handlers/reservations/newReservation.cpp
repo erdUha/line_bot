@@ -168,7 +168,7 @@ httplib::Server::Handler new_reservation_handler(const Config& config)
         is_group_work = group_work;
       }
 
-      std::int64_t user_count = w.query_value<std::int64_t>(
+      const std::int64_t user_count = w.query_value<std::int64_t>(
         "SELECT COUNT(*) FROM users"
       );
 

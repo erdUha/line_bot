@@ -214,7 +214,7 @@ httplib::Server::Handler get_reservations_handler(const Config& config)
 
 #endif
 
-      auto find_line_id = json_body.find("line_id");
+      const auto find_line_id = json_body.find("line_id");
       if (find_line_id == json_body.end() || !find_line_id->is_number_integer())
       {
         res.status = 400;
@@ -228,17 +228,25 @@ httplib::Server::Handler get_reservations_handler(const Config& config)
 
       const std::int64_t line_id = find_line_id->get<std::int64_t>();
 
-      nlohmann::json select_all_reservations = get_all_reservations(w, line_id, user_telegram_id);
+      const nlohmann::json select_all_reservations = get_all_reservations(w, line_id, user_telegram_id);
 
-      std::int64_t user_count = w.query_value<std::int64_t>(
+      const std::int64_t user_count = w.query_value<std::int64_t>(
         "SELECT COUNT(*) FROM users"
       );
 
-      nlohmann::json lines_update = get_lines_update(w, user_telegram_id);
+      const nlohmann::json lines_update = get_lines_update(w, user_telegram_id);
+
+      const bool is_group_work = w.query_value<bool>(
+        "SELECT is_group_work"
+        "  FROM lines"
+        "  WHERE line_id = $1",
+        line_id
+      );
 
       nlohmann::json responseObj = {
         {"status", "success"},
         {"message", "OK"},
+        {"is_group_work", is_group_work},
         {"reservations", select_all_reservations},
         {"user_count", user_count},
         {"lines_update", lines_update}

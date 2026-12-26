@@ -221,6 +221,7 @@ function loadReservations(lineId, isAnimate) {
     }
     let currentReservEntry = 0;
     let pos = 1;
+    let actualPos = 1;
 
     if (!isAnimate) {
       reservationsContainer.classList.add("no-transition");
@@ -232,16 +233,24 @@ function loadReservations(lineId, isAnimate) {
 
       // for a reserved spot
       if (data.reservations[currentReservEntry] && data.reservations[currentReservEntry].position == pos) {
-        entry.querySelector(".reserv-entry-name").textContent = data.reservations[currentReservEntry].reserved_by;
         if (data.reservations[currentReservEntry].is_reserved_by_you) {
-          entryContainer.append(reservEntryRemoveButton);
-          reservEntryRemoveButton.style.display = "flex";
-          entry.dataset.state = "occupied-by-you";
 
           entry.onclick = () => {
             entryContainer.dataset.state =
               entryContainer.dataset.state === "clicked" ? "not-clicked" : "clicked";
           };
+
+          if (data.is_group_work) {
+            // Group work and reserved by you
+            entry.dataset.state = "group-occupied-by-you";
+            // TODO
+          } else {
+            // Not group work and reserved by you
+            entry.dataset.state = "occupied-by-you";
+          }
+
+          entryContainer.append(reservEntryRemoveButton);
+          reservEntryRemoveButton.style.display = "flex";
 
           let currentPos = pos;
           reservEntryRemoveButton.onclick = () => {
@@ -251,10 +260,31 @@ function loadReservations(lineId, isAnimate) {
           };
         } else {
           entry.onclick = null;
-          entry.dataset.state = "occupied";
+
+          if (data.is_group_work) {
+            // Group work and not reserved by you
+            entry.dataset.state = "group-occupied";
+          } else {
+            // Not group work and not reserved by you
+            entry.dataset.state = "occupied";
+          }
         }
-        
-        currentReservEntry++;
+
+        if (data.is_group_work) {
+          entry.querySelector(".reserv-entry-position").textContent = actualPos; 
+        } else {
+          entry.querySelector(".reserv-entry-position").textContent = pos; 
+        }
+
+        const names = [];
+        while (data.reservations[currentReservEntry] && data.reservations[currentReservEntry].position == pos) {
+          names.push(data.reservations[currentReservEntry].reserved_by);
+          
+          currentReservEntry++;
+        }
+        entry.querySelector(".reserv-entry-name").textContent = names.join("\n");
+
+        actualPos++;
       } else {
         // for a free spot
         if (isAnimate) {
@@ -270,6 +300,11 @@ function loadReservations(lineId, isAnimate) {
           entry.dataset.state = "loading";
           createReservation(currentLineId, currentPos, entry);
         };
+        if (data.is_group_work) {
+          entry.querySelector(".reserv-entry-position").textContent = "";
+        } else {
+          entry.querySelector(".reserv-entry-position").textContent = pos; 
+        }
       }
       pos++;
     });

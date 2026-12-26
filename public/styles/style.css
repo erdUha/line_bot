@@ -1,8 +1,10 @@
 :root {
-  --shadow-normal: 0 0 9px #0006;
-  --shadow-hover: 0 0 5px #000a;
+  --shadow-normal: 0 0 9px #0005;
+  --shadow-active: 0 0 4px #000f;
+  --shadow-hover: 0 0 5px #0008;
   --shadow-hover-inactive: 0 0 5px #0003;
   --shadow-inactive: 0 0 7px #0002;
+  --remove-button-color: #e55;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --slide-animation: transform 0.25s var(--ease-out);
   --scale-animation: width 0.25s var(--ease-out), height 0.25s var(--ease-out);
@@ -153,14 +155,24 @@ th, td {
   .line-entry[data-state="not-enrolled"]:hover {
     box-shadow: var(--shadow-hover);
     background-color: color-mix(in srgb, var(--tg-theme-bg-color, #fff) 97%, black);
-    transform: translateY(2px);
   }
 
   .line-entry[data-state="enrolled"]:hover {
     box-shadow: var(--shadow-hover-inactive);
     background-color: color-mix(in srgb, var(--tg-theme-bg-color, #fff) 97%, black);
-    transform: translateY(2px);
   }
+}
+
+.line-entry[data-state="not-enrolled"]:active {
+  box-shadow: var(--shadow-active);
+  background-color: color-mix(in srgb, var(--tg-theme-bg-color, #fff) 94%, black);
+  transform: translateY(2px);
+}
+
+.line-entry[data-state="enrolled"]:active {
+  box-shadow: var(--shadow-hover);
+  background-color: color-mix(in srgb, var(--tg-theme-bg-color, #fff) 94%, black);
+  transform: translateY(2px);
 }
 
 @keyframes top-wave-flow {
@@ -333,12 +345,11 @@ th, td {
 
 #reserv-entry-remove-button {
   display: none;
-  flex: none;
-  height: 4rem;
-  width: 4rem;
-  padding: 0.3rem;
+  flex: 1 0 auto;
+  width: 4.8rem;
   border-radius: 1rem;
-  background-color: #e55;
+  overflow: clip;
+  background-color: var(--remove-button-color);
   box-shadow: var(--shadow-normal);
   color: var(--tg-theme-button-text-color, #fff);
 
@@ -351,15 +362,17 @@ th, td {
     background-color 0.1s ease-out;
 }
 
-#reserv-entry-remove-button::before {
-  transition: var(--scale-animation);
-}
-
 @media (hover: hover) {
   #reserv-entry-remove-button[data-state="not-loading"]:hover {
+    background-color: color-mix(in srgb, var(--remove-button-color) 97%, black);
     box-shadow: var(--shadow-hover);
-    transform: translateY(2px);
   }
+}
+
+#reserv-entry-remove-button:active {
+  box-shadow: var(--shadow-active) !important;
+  background-color: color-mix(in srgb, var(--remove-button-color) 94%, black) !important;
+  transform: translateY(2px);
 }
 
 #reserv-entry-remove-button[data-state="loading"] #reserv-entry-remove-button-icon {
@@ -376,15 +389,16 @@ th, td {
   position: relative;
   background-color: var(--tg-theme-bg-color, #fff);
   width: calc(100% - 5.85rem);
-  height: 4rem;
   border-radius: 1rem;
   overflow: hidden;
+  min-height: 4.15rem;
   display: flex;
   gap: 1.25rem;
   flex-direction: row;
   font-size: 1rem;
   padding: 0.3rem 2rem;
   transition:
+    height 0.25s var(--ease-out),
     width 0.25s var(--ease-out),
     box-shadow 0.1s ease-out,
     transform 0.1s ease-out;
@@ -401,16 +415,35 @@ th, td {
   height: 100%; 
   pointer-events: none;
   background-color: var(--tg-theme-button-color, #40a7e3);
-  transition: var(--scale-animation);
+  transition:
+    var(--scale-animation),
+    background-color 0.1s ease-out;
 }
 
 @media (hover: hover) {
-  .reserv-entry[data-state="not-occupied"]:hover,
-  .reserv-entry[data-state="occupied-by-you"]:hover {
+  .reserv-entry:not([data-state="occupied"]):hover {
     box-shadow: var(--shadow-hover);
     background-color: color-mix(in srgb, var(--tg-theme-bg-color, #fff) 97%, black);
-    transform: translateX(2px);
   }
+  .reserv-entry[data-state="not-occupied"]:hover {
+    box-shadow: var(--shadow-hover);
+  }
+  .reserv-entry[data-state="not-occupied"]:hover::before {
+    background-color: color-mix(in srgb, var(--tg-theme-button-color, #fff) 97%, black);
+  }
+}
+
+.reserv-entry:not([data-state="occupied"]):active {
+  box-shadow: var(--shadow-active);
+  background-color: color-mix(in srgb, var(--tg-theme-bg-color, #fff) 94%, black);
+  transform: translateY(2px);
+}
+.reserv-entry[data-state="not-occupied"]:active {
+  box-shadow: var(--shadow-active);
+  transform: translateY(2px);
+}
+.reserv-entry[data-state="not-occupied"]:active::before {
+  background-color: color-mix(in srgb, var(--tg-theme-button-color, #fff) 94%, black);
 }
 
 .reserv-entry[data-state="occupied"] {
@@ -418,12 +451,14 @@ th, td {
   box-shadow: var(--shadow-inactive);
 }
 
-.reserv-entry[data-state="occupied-by-you"] {
+.reserv-entry[data-state="occupied-by-you"],
+.reserv-entry[data-state="group-occupied-by-you"] {
   color: var(--tg-theme-text-color, #000);
   box-shadow: var(--shadow-normal);
 }
 
-.reserv-entry[data-state="occupied-by-you"]::before {
+.reserv-entry[data-state="occupied-by-you"]::before,
+.reserv-entry[data-state="group-occupied-by-you"]::before {
   width: 0.6rem;
 }
 
@@ -437,6 +472,15 @@ th, td {
 
 .reserv-entry[data-state="not-occupied"]::before {
   width: 100%;
+}
+
+.reserv-entry[data-state="group-occupied"] {
+  color: var(--tg-theme-text-color, #000);
+  box-shadow: var(--shadow-normal);
+}
+
+.reserv-entry[data-state="group-occupied"]::before {
+  width: 0;
 }
 
 .reserv-entry[data-state="loading"] {
@@ -475,6 +519,8 @@ th, td {
 }
 
 .reserv-entry-name {
+  white-space: pre-line;
+  line-height: 1.5;
 }
 
 .reserv-entry-position {
@@ -495,21 +541,6 @@ th, td {
 
 @keyframes spin {
   to { transform: rotate(360deg); }
-}
-
-#remove-reservation-button {
-  position: relative;
-  overflow: hidden;
-  gap: 20px;
-  height: 4rem;
-  width: 10rem;
-  margin: 0.75rem 1rem;
-  border-radius: 1rem;
-  display: flex;
-  flex-direction: row;
-  font-size: 1rem;
-  padding: 0.3rem 2rem;
-  /*transition: color 0.25s var(--ease-out);*/
 }
 
 .new-line-button {
