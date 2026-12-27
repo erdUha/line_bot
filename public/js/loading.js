@@ -31,7 +31,7 @@ function initSpots() {
 
 if (true)//userId)
 {
-  fetch('/api/app_opened', {
+  fetch('api/app_opened', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json'
@@ -52,7 +52,7 @@ if (true)//userId)
     initSpots();
     app.innerHTML = data.page;
     openCloseApp();
-    return loadScript("/js/loaded.js?v=5", "loaded-script");
+    return loadScript("js/loaded.js?v=5", "loaded-script");
   }).catch(error => {
     console.error("Failed to send: ", error.message || String(error));
     Telegram.WebApp.showAlert(error.message);

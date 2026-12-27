@@ -4,7 +4,7 @@ const linesContainer = document.getElementById("lines-container");
 const lineTemplate = document.getElementById("line-template");
 
 function loadLines() {
-  fetch('/api/get_lines', {
+  fetch('api/get_lines', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json'
@@ -54,7 +54,7 @@ function register() {
   const firstName = document.getElementById("firstName");
   const lastName = document.getElementById("lastName");
 
-  fetch('/api/register', {
+  fetch('api/register', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json'
@@ -103,7 +103,7 @@ function createLine() {
   const isGroupWork = document.getElementById("isGroupWork").checked;
   const defenceDate = document.getElementById("defenceDate").value;
 
-  fetch('/api/new_line', {
+  fetch('api/new_line', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json'
@@ -202,7 +202,7 @@ let currentLoadId = 0;
 
 function loadReservations(lineId, isAnimate) {
   const loadId = ++currentLoadId;
-  fetch('/api/get_reservations', {
+  fetch('api/get_reservations', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json'
@@ -351,7 +351,7 @@ function loadReservations(lineId, isAnimate) {
 }
 
 function createReservation(lineId, pos, domEntry) {
-  fetch('/api/new_reservation', {
+  fetch('api/new_reservation', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json'
@@ -379,7 +379,7 @@ function createReservation(lineId, pos, domEntry) {
 }
 
 function removeReservation(lineId, pos) {
-  fetch('/api/remove_reservation', {
+  fetch('api/remove_reservation', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json'
