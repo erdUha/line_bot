@@ -225,7 +225,6 @@ httplib::Server::Handler get_reservations_handler(const Config& config)
         res.set_content(responseObj.dump(), "application/json");
         return;
       }
-
       const std::int64_t line_id = find_line_id->get<std::int64_t>();
 
       const nlohmann::json select_all_reservations = get_all_reservations(w, line_id, user_telegram_id);
@@ -236,12 +235,28 @@ httplib::Server::Handler get_reservations_handler(const Config& config)
 
       const nlohmann::json lines_update = get_lines_update(w, user_telegram_id);
 
-      const bool is_group_work = w.query_value<bool>(
+      int is_group_work = -1;
+
+      for (auto [q_igw] : w.query<bool>(
         "SELECT is_group_work"
         "  FROM lines"
         "  WHERE line_id = $1",
         line_id
-      );
+      ))
+      {
+        is_group_work = q_igw;
+      }
+
+      if (is_group_work == -1)
+      {
+        res.status = 404;
+        nlohmann::json responseObj = {
+          {"status", "failure"},
+          {"message", "Line wasn't found!"}
+        };
+        res.set_content(responseObj.dump(), "application/json");
+        return;
+      }
 
       nlohmann::json responseObj = {
         {"status", "success"},

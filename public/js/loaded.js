@@ -178,9 +178,9 @@ function updateLines(linesUpdate) {
     clon.querySelector(".line-entry-student-number").textContent = `${line.reservation_count}/${line.total_students}`;
     clon.querySelector(".line-entry").dataset.state = line.is_reserved ? "enrolled" : "not-enrolled";
     clon.querySelector(".line-entry").dataset.line_id = line.line_id;
-    clon.querySelector(".line-entry").addEventListener("click", () => {
+    clon.querySelector(".line-entry").onclick = () => {
       openLineBox(line.line_id, line.course_name, line.line_name);
-    });
+    };
     linesContainer.appendChild(clon);
   });
 }
