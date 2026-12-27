@@ -5,6 +5,7 @@
   --shadow-hover-inactive: 0 0 5px #0003;
   --shadow-inactive: 0 0 7px #0002;
   --remove-button-color: #e55;
+  --enter-button-color: #5e5;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --slide-animation: transform 0.25s var(--ease-out);
   --scale-animation: width 0.25s var(--ease-out), height 0.25s var(--ease-out);
@@ -336,7 +337,9 @@ th, td {
   display: flex;
   flex-direction: row;
   gap: 1.25rem;
-  transition: transform 0.25s var(--ease-out);
+  transition:
+    var(--scale-animation),
+    transform 0.25s var(--ease-out);
 }
 
 .reserv-entry-container[data-state="clicked"] {
@@ -383,6 +386,45 @@ th, td {
   display: flex !important;
 }
 
+#reserv-entry-enter-button {
+  display: none;
+  flex: 1 0 auto;
+  width: 4.8rem;
+  border-radius: 1rem;
+  overflow: clip;
+  background-color: var(--enter-button-color);
+  box-shadow: var(--shadow-normal);
+  color: var(--tg-theme-button-text-color, #fff);
+
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  transition:
+    box-shadow 0.1s ease-out,
+    transform 0.1s ease-out,
+    background-color 0.1s ease-out;
+}
+
+@media (hover: hover) {
+  #reserv-entry-enter-button[data-state="not-loading"]:hover {
+    background-color: color-mix(in srgb, var(--enter-button-color) 97%, black);
+    box-shadow: var(--shadow-hover);
+  }
+}
+
+#reserv-entry-enter-button:active {
+  box-shadow: var(--shadow-active) !important;
+  background-color: color-mix(in srgb, var(--enter-button-color) 94%, black) !important;
+  transform: translateY(2px);
+}
+
+#reserv-entry-enter-button[data-state="loading"] #reserv-entry-remove-button-icon {
+  display: none !important;
+}
+
+#reserv-entry-enter-button[data-state="loading"] .loader {
+  display: flex !important;
+}
 
 .reserv-entry {
   flex: none;
@@ -391,15 +433,14 @@ th, td {
   width: calc(100% - 5.85rem);
   border-radius: 1rem;
   overflow: hidden;
-  min-height: 4.15rem;
+  min-height: 5rem;
   display: flex;
   gap: 1.25rem;
   flex-direction: row;
   font-size: 1rem;
-  padding: 0.3rem 2rem;
+  padding: 0 2rem;
   transition:
-    height 0.25s var(--ease-out),
-    width 0.25s var(--ease-out),
+    var(--scale-animation),
     box-shadow 0.1s ease-out,
     transform 0.1s ease-out;
 }
@@ -483,7 +524,8 @@ th, td {
   width: 0;
 }
 
-.reserv-entry[data-state="loading"] {
+.reserv-entry[data-state="loading"],
+.reserv-entry[data-state="group-loading"] {
   color: var(--tg-theme-button-text-color, #fff);
   box-shadow: none;
   background-color: color-mix(in srgb, var(--tg-theme-bg-color, #fff) 97%, black);
@@ -493,12 +535,23 @@ th, td {
   width: 100%;
 }
 
-.reserv-entry[data-state="loading"] .reserv-entry-second .reserv-entry-position {
+.reserv-entry[data-state="group-loading"]::before {
+  width: 0;
+}
+
+.reserv-entry[data-state="loading"] .reserv-entry-second .reserv-entry-position,
+.reserv-entry[data-state="group-loading"] .reserv-entry-second .reserv-entry-position {
   display: none !important;
 }
 
 .reserv-entry[data-state="loading"] .reserv-entry-second .loader {
   display: flex !important;
+}
+
+.reserv-entry[data-state="group-loading"] .reserv-entry-second .loader {
+  display: flex !important;
+  border-color: var(--tg-theme-text-color, #000) !important;
+  border-top-color: transparent !important;
 }
 
 .reserv-entry-first {
@@ -519,6 +572,7 @@ th, td {
 }
 
 .reserv-entry-name {
+  margin: 1.25rem 0;
   white-space: pre-line;
   line-height: 1.5;
 }

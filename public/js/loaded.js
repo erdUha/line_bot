@@ -197,6 +197,7 @@ function setTextDelayed(el, text, delayMs) {
 }
 
 const reservEntryRemoveButton = document.getElementById("reserv-entry-remove-button");
+const reservEntryEnterButton = document.getElementById("reserv-entry-enter-button");
 
 let currentLoadId = 0;
 
@@ -231,13 +232,36 @@ function loadReservations(lineId, isAnimate) {
 
       entryContainer.dataset.state = "not-clicked";
 
+      entry.onclick = null;
+
+      const currentPos = pos;
+
       // for a reserved spot
       if (data.reservations[currentReservEntry] && data.reservations[currentReservEntry].position == pos) {
-        if (data.reservations[currentReservEntry].is_reserved_by_you) {
 
+        let is_actually_reserved_by_you = false;
+        const names = [];
+
+        while (data.reservations[currentReservEntry] && data.reservations[currentReservEntry].position == pos) {
+          names.push(data.reservations[currentReservEntry].reserved_by);
+          if (data.reservations[currentReservEntry].is_reserved_by_you) {
+            is_actually_reserved_by_you = true;
+          }
+          
+          currentReservEntry++;
+        }
+
+        entry.querySelector(".reserv-entry-name").textContent = names.join("\n");
+
+        if (is_actually_reserved_by_you) {
           entry.onclick = () => {
             entryContainer.dataset.state =
               entryContainer.dataset.state === "clicked" ? "not-clicked" : "clicked";
+            domReservEntries.forEach(entryContainerInner => {
+              if (entryContainerInner !== entryContainer) {
+                entryContainerInner.dataset.state = "not-clicked";
+              }
+            });
           };
 
           if (data.is_group_work) {
@@ -252,18 +276,23 @@ function loadReservations(lineId, isAnimate) {
           entryContainer.append(reservEntryRemoveButton);
           reservEntryRemoveButton.style.display = "flex";
 
-          let currentPos = pos;
           reservEntryRemoveButton.onclick = () => {
             document.body.inert = true;
             reservEntryRemoveButton.dataset.state = "loading";
             removeReservation(lineId, currentPos);
           };
         } else {
-          entry.onclick = null;
 
           if (data.is_group_work) {
             // Group work and not reserved by you
             entry.dataset.state = "group-occupied";
+
+            entry.onclick = () => {
+              document.body.inert = true;
+              entry.dataset.state = "group-loading";
+              createReservation(lineId, currentPos, entry);
+            };
+
           } else {
             // Not group work and not reserved by you
             entry.dataset.state = "occupied";
@@ -276,14 +305,6 @@ function loadReservations(lineId, isAnimate) {
           entry.querySelector(".reserv-entry-position").textContent = pos; 
         }
 
-        const names = [];
-        while (data.reservations[currentReservEntry] && data.reservations[currentReservEntry].position == pos) {
-          names.push(data.reservations[currentReservEntry].reserved_by);
-          
-          currentReservEntry++;
-        }
-        entry.querySelector(".reserv-entry-name").textContent = names.join("\n");
-
         actualPos++;
       } else {
         // for a free spot
@@ -293,12 +314,10 @@ function loadReservations(lineId, isAnimate) {
           entry.querySelector(".reserv-entry-name").textContent = "";
         }
         entry.dataset.state = "not-occupied";
-        const currentLineId = lineId;
-        const currentPos = pos;
         entry.onclick = () => {
           document.body.inert = true;
           entry.dataset.state = "loading";
-          createReservation(currentLineId, currentPos, entry);
+          createReservation(lineId, currentPos, entry);
         };
         if (data.is_group_work) {
           entry.querySelector(".reserv-entry-position").textContent = "";
