@@ -6,6 +6,20 @@
     <link rel="stylesheet" href="styles/style.css?v=2">
 </head>
 <body>
+  <dialog id="are-you-shure-dialog">
+    <form method="dialog">
+      <header>
+        <h3>Delete Line?</h3>
+      </header>
+      <article>
+        <p>This action is permanent.</p>
+      </article>
+      <footer>
+        <button id="are-you-shure-dialog-accept-button">Accept</button>
+        <button autofocus id="are-you-shure-dialog-close-button">Cancel</button>
+      </footer>
+    </form>
+  </dialog>
   <div id="loading-screen" data-state="visible">
     <svg class="loading-animation" width="210" height="20" xmlns="http://www.w3.org/2000/svg">
       <circle class="loading-circle" fill="black" cx="10" cy="10" r="10" opacity="0">
@@ -43,6 +57,14 @@
   <div id="backdrop" data-state="hidden" onclick="closeLineBox()"></div>
   <div id="line-box" data-state="hidden">
     <div id="line-box-ok" data-state="visible">
+      <div class="no-select" data-state="not-visible" id="line-box-remove-line-button">
+        <div id="line-box-remove-line-button-icon">
+          <!-- svgrepo icon -->
+          <svg xmlns="http://www.w3.org/2000/svg" class="icon" style="width: 1.5rem;height: 1.5rem;vertical-align: middle;fill: #fff;overflow: hidden;" version="1.1" viewBox="0 0 1024 1024"><path d="M678.2976 942.6944H341.504c-84.6848 0-153.6-68.9152-153.6-153.6V271.1552c0-28.2624 22.9376-51.2 51.2-51.2s51.2 22.9376 51.2 51.2v517.9392c0 28.2624 22.9376 51.2 51.2 51.2h336.7936c28.2624 0 51.2-22.9376 51.2-51.2V445.2352c0-28.2624 22.9376-51.2 51.2-51.2s51.2 22.9376 51.2 51.2v343.8592c0 84.6848-68.9152 153.6-153.6 153.6zM896 322.3552h-768c-28.2624 0-51.2-22.9376-51.2-51.2s22.9376-51.2 51.2-51.2h768c28.2624 0 51.2 22.9376 51.2 51.2s-22.9376 51.2-51.2 51.2zM557.8752 183.7056h-95.8464c-28.2624 0-51.2-22.9376-51.2-51.2s22.9376-51.2 51.2-51.2h95.8464c28.2624 0 51.2 22.9376 51.2 51.2s-22.9376 51.2-51.2 51.2zM422.4 942.6944c-28.2624 0-51.2-22.9376-51.2-51.2V534.9376c0-28.2624 22.9376-51.2 51.2-51.2s51.2 22.9376 51.2 51.2v356.5568c0 28.2624-22.9376 51.2-51.2 51.2zM601.6 942.6944c-28.2624 0-51.2-22.9376-51.2-51.2V670.72c0-28.2624 22.9376-51.2 51.2-51.2s51.2 22.9376 51.2 51.2v220.7744c0 28.2624-22.9376 51.2-51.2 51.2z" /></svg>
+        </div>
+        <div class="loader"></div>
+      </div>
+      <p id="current-line-is-group">Group work</p>
       <h3 id="current-line-name">Line Name</h3>
       <p id="current-line-course">Course 1</p>
       <div id="reservations-container">
@@ -69,6 +91,7 @@
     >
       <div class="line-entry-primary">
         <p class="line-entry-name"></p>
+        <p class="line-entry-group"></p>
         <p class="line-entry-course"></p>
       </div>
       <div class="line-entry-secondary">

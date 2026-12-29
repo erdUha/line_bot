@@ -22,6 +22,9 @@ function loadLines() {
     data.lines.forEach(line => {
       let clon = lineTemplate.content.cloneNode(true);
       clon.querySelector(".line-entry-course").textContent = line.course_name;
+      clon.querySelector(".line-entry-group").textContent = 
+        line.is_group_work ? "Group Work"
+                           : "Individual Work";
       clon.querySelector(".line-entry-name").textContent = line.line_name;
       clon.querySelector(".line-entry-date").textContent = line.defence_date;
       clon.querySelector(".line-entry-day-of-week").textContent = line.day_of_week;
@@ -29,7 +32,7 @@ function loadLines() {
       clon.querySelector(".line-entry").dataset.state = line.is_reserved ? "enrolled" : "not-enrolled";
       clon.querySelector(".line-entry").dataset.line_id = line.line_id;
       clon.querySelector(".line-entry").addEventListener("click", () => {
-        openLineBox(line.line_id, line.course_name, line.line_name);
+        openLineBox(line.line_id, line.is_group_work, line.course_name, line.line_name, line.is_created_by_me);
       });
       linesContainer.appendChild(clon);
     });
@@ -133,12 +136,30 @@ function createLine() {
 
 const lineBox = document.getElementById("line-box");
 const backdrop = document.getElementById("backdrop");
+const currentLineIsGroup = document.getElementById("current-line-is-group");
 const currentLineCourse = document.getElementById("current-line-course");
 const currentLineName = document.getElementById("current-line-name");
 
 const lineBoxOk = document.getElementById("line-box-ok");
 
-function openLineBox(lineId, courseName, lineName) {
+const areYouShureDialog = document.getElementById("are-you-shure-dialog");
+const lineBoxRemoveLineButton = document.getElementById("line-box-remove-line-button");
+
+function openLineBox(lineId, isGroupWork, courseName, lineName, isCreatedByMe) {
+  if (isCreatedByMe) {
+    lineBoxRemoveLineButton.dataset.state = "not-loading";
+    lineBoxRemoveLineButton.onclick = () => {
+      //lineBoxRemoveLineButton.dataset.state = "loading";
+      areYouShureDialog.querySelector("#are-you-shure-dialog-accept-button").onclick = () => {
+        document.body.inert = true;
+        removeLine(lineId);
+      };
+      areYouShureDialog.showModal();
+    };
+  } else {
+    lineBoxRemoveLineButton.dataset.state = "not-visible";
+  }
+
   lineBox.dataset.state = "visible";
   backdrop.dataset.state = "visible";
 
@@ -153,6 +174,7 @@ function openLineBox(lineId, courseName, lineName) {
   lineBoxLoading.classList.remove("no-transition");
 
   lineBox.style.transform = "";
+  currentLineIsGroup.innerText = isGroupWork ? "Group Work" : "Individual Work";
   currentLineCourse.innerText = courseName;
   currentLineName.innerText = lineName;
   loadReservations(lineId, false);
@@ -167,11 +189,42 @@ function closeLineBox() {
   lineBox.style.transform = "81vh";
 }
 
+function removeLine(lineId) {
+  fetch('api/remove_line', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({
+      initData: tg.initData,
+      line_id: Number(lineId)
+    })
+  }).then(res => {
+    return res.json();
+  }).then(data => {
+    if (data.status !== "success") {
+      throw new Error(data.message || "Unknown server error");
+    }
+    closeLineBox();
+    loadLines();
+    document.body.inert = false;
+    lineBoxRemoveLineButton.dataset.state = "not-loading";
+  }).catch(error => {
+    console.error("Failed to remove line: ", error);
+    Telegram.WebApp.showAlert("Failed to remove line!: " + error);
+    document.body.inert = false;
+    lineBoxRemoveLineButton.dataset.state = "not-loading";
+  });
+}
+
 function updateLines(linesUpdate) {
   linesContainer.innerHTML = ''; // clearing
   linesUpdate.forEach(line => {
     let clon = lineTemplate.content.cloneNode(true);
     clon.querySelector(".line-entry-course").textContent = line.course_name;
+    clon.querySelector(".line-entry-group").textContent = 
+      line.is_group_work ? "Group Work"
+                         : "Individual Work";
     clon.querySelector(".line-entry-name").textContent = line.line_name;
     clon.querySelector(".line-entry-date").textContent = line.defence_date;
     clon.querySelector(".line-entry-day-of-week").textContent = line.day_of_week;
@@ -179,7 +232,7 @@ function updateLines(linesUpdate) {
     clon.querySelector(".line-entry").dataset.state = line.is_reserved ? "enrolled" : "not-enrolled";
     clon.querySelector(".line-entry").dataset.line_id = line.line_id;
     clon.querySelector(".line-entry").onclick = () => {
-      openLineBox(line.line_id, line.course_name, line.line_name);
+      openLineBox(line.line_id, line.is_group_work, line.course_name, line.line_name, line.is_created_by_me);
     };
     linesContainer.appendChild(clon);
   });
@@ -366,6 +419,8 @@ function loadReservations(lineId, isAnimate) {
     lineBoxOk.dataset.state = "visible";
     lineBoxLoading.dataset.state = "hidden";
     document.body.inert = false;
+    loadLines();
+    closeLineBox();
   });
 }
 

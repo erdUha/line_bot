@@ -1,9 +1,15 @@
 <div
   class="line-entry no-select"
-  onclick="openLineBox(this.dataset.line_id, this.dataset.course_name, this.dataset.line_name)"
+  onclick="openLineBox(this.dataset.line_id,
+                       this.dataset.is_group_work === 'true',
+                       this.dataset.course_name,
+                       this.dataset.line_name,
+                       this.dataset.is_created_by_me === 'true')"
   data-line_id="{{ line.line_id }}"
+  data-is_group_work="{{ line.is_group_work }}"
   data-course_name="{{ line.course_name }}"
   data-line_name="{{ line.line_name }}"
+  data-is_created_by_me="{{ line.is_created_by_me }}"
   {% if line.is_reserved %}
     data-state="enrolled"
   {% else %}
@@ -13,6 +19,11 @@
 >
   <div class="line-entry-primary">
     <p class="line-entry-name">{{ line.line_name }}</p>
+    {% if line.is_group_work %}
+      <p class="line-entry-group">Group Work</p>
+    {% else %}
+      <p class="line-entry-group">Individual Work</p>
+    {% endif %}
     <p class="line-entry-course">{{ line.course_name }}</p>
   </div>
   <div class="line-entry-secondary">

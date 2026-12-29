@@ -5,7 +5,6 @@
   --shadow-hover-inactive: 0 0 5px #0003;
   --shadow-inactive: 0 0 7px #0002;
   --remove-button-color: #e55;
-  --enter-button-color: #5e5;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --slide-animation: transform 0.25s var(--ease-out);
   --scale-animation: width 0.25s var(--ease-out), height 0.25s var(--ease-out);
@@ -117,6 +116,7 @@ th, td {
   padding: 10px 20px;
   margin: 20px 30px;
   display: flex;
+  align-items: center;
   gap: 20px;
   transition:
     box-shadow 0.1s ease-out,
@@ -191,9 +191,20 @@ th, td {
 }
 
 .line-entry-name {
-  margin-top: 16px;
-  margin-bottom: 16px;
+  margin-top: 1rem;
+  margin-bottom: 0;
   font-size: 1.5em;
+}
+
+.line-entry-group {
+  margin-top: 0;
+  margin-bottom: 1rem;
+  font-size: 0.65em;
+  color: var(--tg-theme-hint-color, #888)
+}
+
+.line-entry-course {
+  margin-bottom: 1rem;
 }
 
 .line-entry-date {
@@ -201,7 +212,7 @@ th, td {
 }
 
 .line-entry-day-of-week {
-  color: var(--tg-theme-hint-color, rgba(128, 128, 128, 0.75));
+  color: var(--tg-theme-hint-color, #888);
   font-size: 0.8em;
   margin-top: 0;
 }
@@ -299,12 +310,75 @@ th, td {
   pointer-events: auto;
 }
 
+#line-box-remove-line-button {
+  display: flex;
+  position: absolute;
+  right: 0;
+  background-color: var(--remove-button-color, #fee);
+  width: 3rem;
+  height: 3rem;
+  margin: 0.75rem 1rem;
+  overflow: hidden;
+  gap: 1.25rem;
+  border-radius: 1rem;
+  box-shadow: var(--shadow-normal);
+  font-size: 1rem;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  transition:
+    box-shadow 0.1s ease-out,
+    transform 0.1s ease-out;
+}
+
+#line-box-remove-line-button[data-state="not-visible"] {
+  display: none !important;
+}
+
+#line-box-remove-line-button[data-state="not-loading"] #line-box-remove-line-button-icon {
+  display: flex;
+}
+
+#line-box-remove-line-button[data-state="not-loading"] .loader {
+  display: none;
+}
+
+#line-box-remove-line-button[data-state="loading"] #line-box-remove-line-button-icon {
+  display: none;
+}
+
+#line-box-remove-line-button[data-state="loading"] .loader {
+  display: flex;
+}
+
+@media (hover: hover) {
+  #line-box-remove-line-button:hover {
+    box-shadow: var(--shadow-hover);
+    background-color: color-mix(in srgb, var(--remove-button-color, #e55) 97%, black);
+  }
+}
+
+#line-box-remove-line-button:active {
+  box-shadow: var(--shadow-active);
+  background-color: color-mix(in srgb, var(--remove-button-color, #e55) 94%, black);
+  transform: translateY(2px);
+}
+
+#current-line-is-group {
+  overflow-wrap: anywhere;
+  text-align: center;
+  color: var(--tg-theme-hint-color, rgba(128, 128, 128, 0.75));
+  font-size: 0.75rem;
+  margin-top: 3rem;
+  margin-bottom: 0;
+  padding: 0 60px;
+}
+
 #current-line-name {
   overflow-wrap: anywhere;
   text-align: center;
   font-size: 2rem;
-  margin-top: 3rem;
-  margin-bottom: 0;
+  margin: 0;
   padding: 0 60px;
 }
 
@@ -338,8 +412,7 @@ th, td {
   flex-direction: row;
   gap: 1.25rem;
   transition:
-    var(--scale-animation),
-    transform 0.25s var(--ease-out);
+    transform 0.2s var(--ease-out);
 }
 
 .reserv-entry-container[data-state="clicked"] {
@@ -386,46 +459,6 @@ th, td {
   display: flex !important;
 }
 
-#reserv-entry-enter-button {
-  display: none;
-  flex: 1 0 auto;
-  width: 4.8rem;
-  border-radius: 1rem;
-  overflow: clip;
-  background-color: var(--enter-button-color);
-  box-shadow: var(--shadow-normal);
-  color: var(--tg-theme-button-text-color, #fff);
-
-  flex-direction: row;
-  align-items: center;
-  justify-content: center;
-  transition:
-    box-shadow 0.1s ease-out,
-    transform 0.1s ease-out,
-    background-color 0.1s ease-out;
-}
-
-@media (hover: hover) {
-  #reserv-entry-enter-button[data-state="not-loading"]:hover {
-    background-color: color-mix(in srgb, var(--enter-button-color) 97%, black);
-    box-shadow: var(--shadow-hover);
-  }
-}
-
-#reserv-entry-enter-button:active {
-  box-shadow: var(--shadow-active) !important;
-  background-color: color-mix(in srgb, var(--enter-button-color) 94%, black) !important;
-  transform: translateY(2px);
-}
-
-#reserv-entry-enter-button[data-state="loading"] #reserv-entry-remove-button-icon {
-  display: none !important;
-}
-
-#reserv-entry-enter-button[data-state="loading"] .loader {
-  display: flex !important;
-}
-
 .reserv-entry {
   flex: none;
   position: relative;
@@ -440,7 +473,7 @@ th, td {
   font-size: 1rem;
   padding: 0 2rem;
   transition:
-    var(--scale-animation),
+    background-color 0.1s ease-out,
     box-shadow 0.1s ease-out,
     transform 0.1s ease-out;
 }
@@ -524,15 +557,19 @@ th, td {
   width: 0;
 }
 
-.reserv-entry[data-state="loading"],
-.reserv-entry[data-state="group-loading"] {
+.reserv-entry[data-state="loading"] {
   color: var(--tg-theme-button-text-color, #fff);
   box-shadow: none;
-  background-color: color-mix(in srgb, var(--tg-theme-bg-color, #fff) 97%, black);
+}
+
+.reserv-entry[data-state="group-loading"] {
+  box-shadow: none;
+  background-color: color-mix(in srgb, var(--tg-theme-bg-color, #fff) 94%, var(--tg-theme-hint-color));
 }
 
 .reserv-entry[data-state="loading"]::before {
   width: 100%;
+  background-color: color-mix(in srgb, var(--tg-theme-button-color, #fff) 94%, black);
 }
 
 .reserv-entry[data-state="group-loading"]::before {
@@ -616,9 +653,14 @@ th, td {
 @media (hover: hover) {
   .new-line-button:hover {
     box-shadow: var(--shadow-hover);
-    background-color: color-mix(in srgb, var(--tg-theme-button-color, #40a7e3) 93%, black);
-    transform: translateY(2px);
+    background-color: color-mix(in srgb, var(--tg-theme-button-color, #40a7e3) 97%, black);
   }
+}
+
+
+.new-line-button:active {
+  transform: translateY(2px);
+  background-color: color-mix(in srgb, var(--tg-theme-button-color, #40a7e3) 94%, black);
 }
 
 .new-line-button h3 {

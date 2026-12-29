@@ -21,9 +21,9 @@ httplib::Server::Handler remove_line_handler(const Config& config)
 
       if (json_body.is_discarded() || !json_body.is_object())
       {
-        res.status = 403;
+        res.status = 400;
         nlohmann::json responseObj = {
-          {"status", "forbidden"},
+          {"status", "invalid"},
           {"message", "Invalid payload"}
         };
         res.set_content(responseObj.dump(), "application/json");
@@ -32,9 +32,9 @@ httplib::Server::Handler remove_line_handler(const Config& config)
 
       if (!json_body.contains("initData"))
       {
-        res.status = 403;
+        res.status = 400;
         nlohmann::json responseObj = {
-          {"status", "forbidden"},
+          {"status", "invalid"},
           {"message", "No initData provided"}
         };
         res.set_content(responseObj.dump(), "application/json");
@@ -45,9 +45,9 @@ httplib::Server::Handler remove_line_handler(const Config& config)
 
       if (init_data_str.empty())
       {
-        res.status = 403;
+        res.status = 400;
         nlohmann::json responseObj = {
-          {"status", "forbidden"},
+          {"status", "invalid"},
           {"message", "Empty initData"}
         };
         res.set_content(responseObj.dump(), "application/json");
@@ -93,7 +93,18 @@ httplib::Server::Handler remove_line_handler(const Config& config)
 
       pqxx::work w{cx};
 
-      const std::int64_t line_id = json_body.at("line_id").get<std::int64_t>();
+      const auto find_line_id = json_body.find("line_id");
+      if (find_line_id == json_body.end() || !find_line_id->is_number_integer())
+      {
+        res.status = 400;
+        nlohmann::json responseObj = {
+          {"status", "failure"},
+          {"message", "No line_id in body or not integer!"}
+        };
+        res.set_content(responseObj.dump(), "application/json");
+        return;
+      }
+      const std::int64_t line_id = find_line_id->get<std::int64_t>();
 
       std::string check_user = "";
 
@@ -116,9 +127,9 @@ httplib::Server::Handler remove_line_handler(const Config& config)
 
       if (check_user.empty())
       {
-        res.status = 401;
+        res.status = 403;
         nlohmann::json responseObj = {
-          {"status", "failure"},
+          {"status", "forbidden"},
           {"message", "You are not authorized to remove this line!"}
         };
         res.set_content(responseObj.dump(), "application/json");
@@ -135,6 +146,8 @@ httplib::Server::Handler remove_line_handler(const Config& config)
              );
 
       w.commit();
+
+      std::cout << "Successfully deleted line " << line_id << std::endl;
 
       nlohmann::json responseObj = {
         {"status", "success"},

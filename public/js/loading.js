@@ -52,7 +52,7 @@ if (true)//userId)
     initSpots();
     app.innerHTML = data.page;
     openCloseApp();
-    return loadScript("js/loaded.js?v=1", "loaded-script");
+    return loadScript("js/loaded.js?v=2", "loaded-script");
   }).catch(error => {
     console.error("Failed to send: ", error.message || String(error));
     Telegram.WebApp.showAlert(error.message);
