@@ -21,37 +21,37 @@ httplib::Server::Handler app_opened_handler(const Config& config, inja::Environm
     {
       auto json_body = nlohmann::json::parse(req.body, nullptr, false);
 
+#ifndef DEBUG
+
       if (json_body.is_discarded() || !json_body.is_object())
       {
-        res.status = 403;
+        res.status = 400;
         nlohmann::json responseObj = {
-          {"status", "forbidden"},
+          {"status", "invalid"},
           {"message", "Invalid payload"}
         };
         res.set_content(responseObj.dump(), "application/json");
         return;
       }
 
-#ifndef DEBUG
-
-      if (!json_body.contains("initData"))
+      if (!json_body.contains("initData") || !json_body["initData"].is_string())
       {
-        res.status = 403;
+        res.status = 400;
         nlohmann::json responseObj = {
-          {"status", "forbidden"},
+          {"status", "invalid"},
           {"message", "No initData provided"}
         };
         res.set_content(responseObj.dump(), "application/json");
         return;
       }
 
-      std::string init_data_str = json_body.at("initData").get<std::string>();
+      std::string init_data_str = json_body.at("initData");
 
       if (init_data_str.empty())
       {
-        res.status = 403;
+        res.status = 400;
         nlohmann::json responseObj = {
-          {"status", "forbidden"},
+          {"status", "invalid"},
           {"message", "Empty initData"}
         };
         res.set_content(responseObj.dump(), "application/json");
@@ -72,7 +72,7 @@ httplib::Server::Handler app_opened_handler(const Config& config, inja::Environm
         res.status = 401;
         nlohmann::json responseObj = {
           {"status", "expired"},
-          {"message", "Your session is expired! Try reloading the app."}
+          {"message", "Your session is expired!"}
         };
         res.set_content(responseObj.dump(), "application/json");
         return;
@@ -82,7 +82,7 @@ httplib::Server::Handler app_opened_handler(const Config& config, inja::Environm
       {
         res.status = 401;
         nlohmann::json responseObj = {
-          {"status", "failure"},
+          {"status", "unauthenticated"},
           {"message", "Your hash wasn't verified!"}
         };
         res.set_content(responseObj.dump(), "application/json");
@@ -115,7 +115,7 @@ httplib::Server::Handler app_opened_handler(const Config& config, inja::Environm
       {
         res.status = 404;
         nlohmann::json responseObj = {
-          {"status", "registration"},
+          {"status", "register"},
           {"message", "You need to register in the app"},
           {"admin_username", config.admin_username}
         };

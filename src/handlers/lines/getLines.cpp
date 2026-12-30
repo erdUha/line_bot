@@ -83,6 +83,8 @@ httplib::Server::Handler get_lines_handler(const Config& config)
     {
       auto json_body = nlohmann::json::parse(req.body, nullptr, false);
 
+#ifndef DEBUG
+
       if (json_body.is_discarded() || !json_body.is_object())
       {
         res.status = 400;
@@ -94,9 +96,7 @@ httplib::Server::Handler get_lines_handler(const Config& config)
         return;
       }
 
-#ifndef DEBUG
-
-      if (!json_body.contains("initData"))
+      if (!json_body.contains("initData") || !json_body["initData"].is_string())
       {
         res.status = 400;
         nlohmann::json responseObj = {
@@ -144,7 +144,7 @@ httplib::Server::Handler get_lines_handler(const Config& config)
       {
         res.status = 401;
         nlohmann::json responseObj = {
-          {"status", "failure"},
+          {"status", "unauthenticated"},
           {"message", "Your hash wasn't verified!"}
         };
         res.set_content(responseObj.dump(), "application/json");

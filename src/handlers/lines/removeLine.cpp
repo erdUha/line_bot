@@ -30,7 +30,7 @@ httplib::Server::Handler remove_line_handler(const Config& config)
         return;
       }
 
-      if (!json_body.contains("initData"))
+      if (!json_body.contains("initData") || !json_body["initData"].is_string())
       {
         res.status = 400;
         nlohmann::json responseObj = {
@@ -78,7 +78,7 @@ httplib::Server::Handler remove_line_handler(const Config& config)
       {
         res.status = 401;
         nlohmann::json responseObj = {
-          {"status", "failure"},
+          {"status", "unauthenticated"},
           {"message", "Your hash wasn't verified!"}
         };
         res.set_content(responseObj.dump(), "application/json");
@@ -146,8 +146,6 @@ httplib::Server::Handler remove_line_handler(const Config& config)
              );
 
       w.commit();
-
-      std::cout << "Successfully deleted line " << line_id << std::endl;
 
       nlohmann::json responseObj = {
         {"status", "success"},

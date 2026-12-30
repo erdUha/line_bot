@@ -42,69 +42,22 @@ function loadLines() {
   });
 }
 
-const registerInfo = document.getElementById("registerInfo");
-const registerDialog = document.getElementById("registerDialog");
+const newLineDialog = document.getElementById("new-line-dialog");
 
-function openRegisterDialog(adminUsername) {
-  registerInfo.innerText = "Note: ask @" + adminUsername + " for group password";
-  registerDialog.showModal();
-}
-
-registerDialog.close();
-
-function register() {
-  const group_password = document.getElementById("groupPassword");
-  const firstName = document.getElementById("firstName");
-  const lastName = document.getElementById("lastName");
-
-  fetch('api/register', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json'
-    },
-    body: JSON.stringify({
-      initData: tg.initData,
-      group_password: group_password.value,
-      first_name: firstName.value.trim(),
-      last_name: lastName.value.trim()
-    })
-  }).then(res => {
-    return res.json();
-  }).then(data => {
-    if (data.status === "wrong") {
-      Telegram.WebApp.showAlert(data.message);
-    }
-    if (data.status === "success") {
-      registerDialog.close();
-      Telegram.WebApp.showAlert("Successfully registered!");
-    }
-    throw new Error(data.message || "Unknown server error");
-  }).catch(error => {
-    console.error("Failed to send: ", error);
-    Telegram.WebApp.showAlert("Failed to register!: " + error);
-  });
-}
-
-const newLineDialog = document.getElementById("newLineDialog");
-
-function openLineDialog() {
+function openNewLineDialog() {
   newLineDialog.showModal();
 }
 
-function redirectLine(lineId, isGroupWork) {
-  window.location.href = "/line?line_id=" + lineId + "&is_group_work=" + isGroupWork;
-}
-
-document.getElementById("newLineForm").addEventListener("submit", async (e) => {
+document.getElementById("new-line-form").onsubmit = (e) => {
   e.preventDefault(); // Only reached once `required` passes
   createLine();
-});
+};
 
 function createLine() {
-  const courseName = document.getElementById("courseName").value;
-  const lineName = document.getElementById("lineName").value;
-  const isGroupWork = document.getElementById("isGroupWork").checked;
-  const defenceDate = document.getElementById("defenceDate").value;
+  const courseName = document.getElementById("course-name").value;
+  const lineName = document.getElementById("line-name").value;
+  const isGroupWork = document.getElementById("is-group-work").checked;
+  const defenceDate = document.getElementById("defence-date").value;
 
   fetch('api/new_line', {
     method: 'POST',
@@ -142,22 +95,23 @@ const currentLineName = document.getElementById("current-line-name");
 
 const lineBoxOk = document.getElementById("line-box-ok");
 
-const areYouShureDialog = document.getElementById("are-you-shure-dialog");
+const yesNoDialog = document.getElementById("yes-no-dialog");
 const lineBoxRemoveLineButton = document.getElementById("line-box-remove-line-button");
 
 function openLineBox(lineId, isGroupWork, courseName, lineName, isCreatedByMe) {
   if (isCreatedByMe) {
     lineBoxRemoveLineButton.dataset.state = "not-loading";
     lineBoxRemoveLineButton.onclick = () => {
-      //lineBoxRemoveLineButton.dataset.state = "loading";
-      areYouShureDialog.querySelector("#are-you-shure-dialog-accept-button").onclick = () => {
+      yesNoDialog.querySelector("#yes-no-dialog-header").innerText = "Delete Line?";
+      yesNoDialog.querySelector("#yes-no-dialog-description").innerText = "This action is permanent.";
+      yesNoDialog.querySelector("#yes-no-dialog-accept-button").onclick = () => {
         document.body.inert = true;
         removeLine(lineId);
       };
-      areYouShureDialog.showModal();
+      yesNoDialog.showModal();
     };
   } else {
-    lineBoxRemoveLineButton.dataset.state = "not-visible";
+    lineBoxRemoveLineButton.dataset.state = "hidden";
   }
 
   lineBox.dataset.state = "visible";

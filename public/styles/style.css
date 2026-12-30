@@ -331,7 +331,7 @@ th, td {
     transform 0.1s ease-out;
 }
 
-#line-box-remove-line-button[data-state="not-visible"] {
+#line-box-remove-line-button[data-state="hidden"] {
   display: none !important;
 }
 

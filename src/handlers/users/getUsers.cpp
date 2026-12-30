@@ -46,20 +46,20 @@ httplib::Server::Handler get_users_handler(const Config& config)
 
       if (json_body.is_discarded() || !json_body.is_object())
       {
-        res.status = 403;
+        res.status = 400;
         nlohmann::json responseObj = {
-          {"status", "forbidden"},
+          {"status", "invalid"},
           {"message", "Invalid payload"}
         };
         res.set_content(responseObj.dump(), "application/json");
         return;
       }
 
-      if (!json_body.contains("initData"))
+      if (!json_body.contains("initData") || !json_body["initData"].is_string())
       {
-        res.status = 403;
+        res.status = 400;
         nlohmann::json responseObj = {
-          {"status", "forbidden"},
+          {"status", "invalid"},
           {"message", "No initData provided"}
         };
         res.set_content(responseObj.dump(), "application/json");
@@ -70,9 +70,9 @@ httplib::Server::Handler get_users_handler(const Config& config)
 
       if (init_data_str.empty())
       {
-        res.status = 403;
+        res.status = 400;
         nlohmann::json responseObj = {
-          {"status", "forbidden"},
+          {"status", "invalid"},
           {"message", "Empty initData"}
         };
         res.set_content(responseObj.dump(), "application/json");
@@ -103,7 +103,7 @@ httplib::Server::Handler get_users_handler(const Config& config)
       {
         res.status = 401;
         nlohmann::json responseObj = {
-          {"status", "failure"},
+          {"status", "unauthenticated"},
           {"message", "Your hash wasn't verified!"}
         };
         res.set_content(responseObj.dump(), "application/json");

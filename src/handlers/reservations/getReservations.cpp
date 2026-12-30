@@ -109,6 +109,8 @@ httplib::Server::Handler get_reservations_handler(const Config& config)
     {
       auto json_body = nlohmann::json::parse(req.body, nullptr, false);
 
+#ifndef DEBUG
+
       if (json_body.is_discarded() || !json_body.is_object())
       {
         res.status = 400;
@@ -120,9 +122,7 @@ httplib::Server::Handler get_reservations_handler(const Config& config)
         return;
       }
 
-#ifndef DEBUG
-
-      if (!json_body.contains("initData"))
+      if (!json_body.contains("initData") || !json_body["initData"].is_string())
       {
         res.status = 400;
         nlohmann::json responseObj = {
@@ -170,7 +170,7 @@ httplib::Server::Handler get_reservations_handler(const Config& config)
       {
         res.status = 401;
         nlohmann::json responseObj = {
-          {"status", "failure"},
+          {"status", "unauthenticated"},
           {"message", "Your hash wasn't verified!"}
         };
         res.set_content(responseObj.dump(), "application/json");
@@ -199,9 +199,9 @@ httplib::Server::Handler get_reservations_handler(const Config& config)
 
       if (check_user.empty())
       {
-        res.status = 401;
+        res.status = 403;
         nlohmann::json responseObj = {
-          {"status", "failure"},
+          {"status", "forbidden"},
           {"message", "You are not authorized to view users!"}
         };
         res.set_content(responseObj.dump(), "application/json");
@@ -222,13 +222,35 @@ httplib::Server::Handler get_reservations_handler(const Config& config)
       {
         res.status = 400;
         nlohmann::json responseObj = {
-          {"status", "failure"},
+          {"status", "invalid"},
           {"message", "No line_id in body or not integer!"}
         };
         res.set_content(responseObj.dump(), "application/json");
         return;
       }
       const std::int64_t line_id = find_line_id->get<std::int64_t>();
+
+      bool is_line_exists = false;
+
+      for (auto [group_work] : w.query<bool>(
+        "SELECT is_group_work FROM lines "
+        "WHERE line_id = $1",
+        line_id
+      ))
+      {
+        is_line_exists = true;
+      }
+
+      if (!is_line_exists)
+      {
+        res.status = 404;
+        nlohmann::json responseObj = {
+          {"status", "not found"},
+          {"message", "Line ID was not found!"}
+        };
+        res.set_content(responseObj.dump(), "application/json");
+        return;
+      }
 
       const nlohmann::json select_all_reservations = get_all_reservations(w, line_id, user_telegram_id);
 
@@ -254,7 +276,7 @@ httplib::Server::Handler get_reservations_handler(const Config& config)
       {
         res.status = 404;
         nlohmann::json responseObj = {
-          {"status", "failure"},
+          {"status", "not found"},
           {"message", "Line wasn't found!"}
         };
         res.set_content(responseObj.dump(), "application/json");
