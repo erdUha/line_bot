@@ -40,6 +40,7 @@ RUN useradd --system --create-home appuser
 WORKDIR /app
 
 COPY --from=builder /app/public /app/public
+COPY --from=builder /app/templates /app/templates
 RUN chown -R appuser:appuser /app
 
 COPY --chown=appuser:appuser --from=builder /app/line_bot_bin /app/line_bot
