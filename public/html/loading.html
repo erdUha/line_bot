@@ -3,9 +3,89 @@
 <head>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
-    <link rel="stylesheet" href="styles/style.css?v=4">
+    <link rel="stylesheet" href="styles/style.css?v=2">
 </head>
 <body>
+  <dialog id="register-dialog">
+    <form id="register-form" method="dialog">
+      <header>
+        <h3>Register.</h3>
+      </header>
+      <article>
+        <p>To get the group password, contact @</p>
+      </article>
+      <label for="group_password">Group Password:</label><br>
+      <input required
+             type="password"
+             id="group_password"
+             name="group_password"
+             maxlength="72"></input><br><br>
+      <label for="first_name">First Name:</label><br>
+      <input required
+             type="text"
+             id="first_name"
+             name="first_name"
+             minlength="2" maxlength="16"></input><br><br>
+      <label for="last_name">Last Name:</label><br>
+      <input type="text"
+             id="last_name"
+             name="last_name"
+             minlength="2" maxlength="16"></input><br><br>
+      <footer>
+        <input type="submit" value="Register" id="register-dialog-accept-button">
+      </footer>
+    </form>
+  </dialog>
+  <dialog id="yes-no-dialog">
+    <form method="dialog">
+      <header>
+        <h3 id="yes-no-dialog-header">Delete Line?</h3>
+      </header>
+      <article>
+        <p id="yes-no-dialog-description">This action is permanent.</p>
+      </article>
+      <footer>
+        <button id="yes-no-dialog-accept-button">Accept</button>
+        <button autofocus id="yes-no-dialog-close-button">Cancel</button>
+      </footer>
+    </form>
+  </dialog>
+  <dialog id="new-line-dialog">
+    <form id="new-line-form">
+      <h3>New Line</h3>
+      <label for="course-name">Course Name:</label><br>
+      <input
+        type="text"
+        id="course-name"
+        name="course-name"
+        placeholder="Calculus 1"
+        required
+      > <br><br>
+      <label for="line-name">Line Name:</label><br>
+      <input type="text"
+        id="line-name"
+        name="line-name"
+        placeholder="Assignment 1"
+        required
+      > <br><br>
+      <label for="is-group-work">Group Work: </label>
+      <input
+        type="checkbox"
+        name="is-group-work"
+        id="is-group-work"
+      > <br><br>
+      <label for="defence-date">Defence Date: </label>
+      <input
+        type="date"
+        name="defence-date"
+        id="defence-date"
+        required
+      > <br><br>
+
+      <button type="submit">Create</button>
+      <button type="button" onclick="newLineDialog.close()">Cancel</button>
+    </form>
+  </dialog>
   <div id="loading-screen" data-state="visible">
     <svg class="loading-animation" width="210" height="20" xmlns="http://www.w3.org/2000/svg">
       <circle class="loading-circle" fill="black" cx="10" cy="10" r="10" opacity="0">
@@ -43,9 +123,27 @@
   <div id="backdrop" data-state="hidden" onclick="closeLineBox()"></div>
   <div id="line-box" data-state="hidden">
     <div id="line-box-ok" data-state="visible">
+      <div class="no-select" data-state="not-visible" id="line-box-remove-line-button">
+        <div id="line-box-remove-line-button-icon">
+          <!-- svgrepo icon -->
+          <svg xmlns="http://www.w3.org/2000/svg" class="icon" style="width: 1.5rem;height: 1.5rem;vertical-align: middle;fill: #fff;overflow: hidden;" version="1.1" viewBox="0 0 1024 1024"><path d="M678.2976 942.6944H341.504c-84.6848 0-153.6-68.9152-153.6-153.6V271.1552c0-28.2624 22.9376-51.2 51.2-51.2s51.2 22.9376 51.2 51.2v517.9392c0 28.2624 22.9376 51.2 51.2 51.2h336.7936c28.2624 0 51.2-22.9376 51.2-51.2V445.2352c0-28.2624 22.9376-51.2 51.2-51.2s51.2 22.9376 51.2 51.2v343.8592c0 84.6848-68.9152 153.6-153.6 153.6zM896 322.3552h-768c-28.2624 0-51.2-22.9376-51.2-51.2s22.9376-51.2 51.2-51.2h768c28.2624 0 51.2 22.9376 51.2 51.2s-22.9376 51.2-51.2 51.2zM557.8752 183.7056h-95.8464c-28.2624 0-51.2-22.9376-51.2-51.2s22.9376-51.2 51.2-51.2h95.8464c28.2624 0 51.2 22.9376 51.2 51.2s-22.9376 51.2-51.2 51.2zM422.4 942.6944c-28.2624 0-51.2-22.9376-51.2-51.2V534.9376c0-28.2624 22.9376-51.2 51.2-51.2s51.2 22.9376 51.2 51.2v356.5568c0 28.2624-22.9376 51.2-51.2 51.2zM601.6 942.6944c-28.2624 0-51.2-22.9376-51.2-51.2V670.72c0-28.2624 22.9376-51.2 51.2-51.2s51.2 22.9376 51.2 51.2v220.7744c0 28.2624-22.9376 51.2-51.2 51.2z" /></svg>
+        </div>
+        <div class="loader"></div>
+      </div>
+      <p id="current-line-is-group">Group work</p>
       <h3 id="current-line-name">Line Name</h3>
       <p id="current-line-course">Course 1</p>
-      <div id="reservations-container"></div>
+      <div id="reservations-container">
+        <div class="no-select" data-state="not-loading" id="reserv-entry-remove-button">
+          <div id="reserv-entry-remove-button-icon">
+            <!-- svgrepo icon -->
+            <svg style="margin-top:0.175rem; margin-left: 0.175rem" width="2rem" height="2rem" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path id="Vector" d="M12 15L15 12M15 12L12 9M15 12H4M4 7.24802V7.2002C4 6.08009 4 5.51962 4.21799 5.0918C4.40973 4.71547 4.71547 4.40973 5.0918 4.21799C5.51962 4 6.08009 4 7.2002 4H16.8002C17.9203 4 18.4796 4 18.9074 4.21799C19.2837 4.40973 19.5905 4.71547 19.7822 5.0918C20 5.5192 20 6.07899 20 7.19691V16.8036C20 17.9215 20 18.4805 19.7822 18.9079C19.5905 19.2842 19.2837 19.5905 18.9074 19.7822C18.48 20 17.921 20 16.8031 20H7.19691C6.07899 20 5.5192 20 5.0918 19.7822C4.71547 19.5905 4.40973 19.2839 4.21799 18.9076C4 18.4798 4 17.9201 4 16.8V16.75" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="loader"></div>
+        </div>
+      </div>
     </div>
     <div id="line-box-loading" data-state="hidden">
       <div id="current-line-name-loading"></div>
@@ -55,34 +153,36 @@
   <template id="line-template">
     <div
       class="line-entry no-select"
-      onclick="openLineBox(1)"
       data-state="not-enrolled"
     >
       <div class="line-entry-primary">
-        <p class="line-entry-name">Name</p>
-        <p class="line-entry-course">Course</p>
+        <p class="line-entry-name"></p>
+        <p class="line-entry-group"></p>
+        <p class="line-entry-course"></p>
       </div>
       <div class="line-entry-secondary">
-        <p class="line-entry-date">Date</p>
-        <p class="line-entry-day-of-day">Day of day</p>
-        <p class="line-entry-student-number">67/69</p>
+        <p class="line-entry-date"></p>
+        <p class="line-entry-day-of-week"></p>
+        <p class="line-entry-student-number"></p>
       </div>
     </div>
   </template>
   <template id="reserv-template">
-    <div
-        class="reserv-entry no-select"
-        data-state="not-occupied"
-    >
-      <div class="reserv-entry-first">
-        <h3 class="reserv-entry-name"></h3>
-      </div>
-      <div class="reserv-entry-second">
-        <h3 class="reserv-entry-position"></h3>
-        <div class="reserv-entry-loading"></div>
+    <div class="reserv-entry-container">
+      <div
+          class="reserv-entry no-select"
+          data-state="not-occupied"
+      >
+        <div class="reserv-entry-first">
+          <h3 class="reserv-entry-name"></h3>
+        </div>
+        <div class="reserv-entry-second">
+          <h3 class="reserv-entry-position"></h3>
+          <div class="loader"></div>
+        </div>
       </div>
     </div>
   </template>
-  <script src="js/loading.js?v=5"></script>
+  <script src="js/loading.js?v=1"></script>
 </body>
 </html>

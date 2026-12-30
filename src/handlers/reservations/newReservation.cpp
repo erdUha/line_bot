@@ -23,20 +23,20 @@ httplib::Server::Handler new_reservation_handler(const Config& config)
 
       if (json_body.is_discarded() || !json_body.is_object())
       {
-        res.status = 403;
+        res.status = 400;
         nlohmann::json responseObj = {
-          {"status", "forbidden"},
+          {"status", "invalid"},
           {"message", "Invalid payload"}
         };
         res.set_content(responseObj.dump(), "application/json");
         return;
       }
 
-      if (!json_body.contains("initData"))
+      if (!json_body.contains("initData") || !json_body["initData"].is_string())
       {
-        res.status = 403;
+        res.status = 400;
         nlohmann::json responseObj = {
-          {"status", "forbidden"},
+          {"status", "invalid"},
           {"message", "No initData provided"}
         };
         res.set_content(responseObj.dump(), "application/json");
@@ -47,9 +47,9 @@ httplib::Server::Handler new_reservation_handler(const Config& config)
 
       if (init_data_str.empty())
       {
-        res.status = 403;
+        res.status = 400;
         nlohmann::json responseObj = {
-          {"status", "forbidden"},
+          {"status", "invalid"},
           {"message", "Empty initData"}
         };
         res.set_content(responseObj.dump(), "application/json");
@@ -80,7 +80,7 @@ httplib::Server::Handler new_reservation_handler(const Config& config)
       {
         res.status = 401;
         nlohmann::json responseObj = {
-          {"status", "failure"},
+          {"status", "unauthenticated"},
           {"message", "Your hash wasn't verified!"}
         };
         res.set_content(responseObj.dump(), "application/json");
@@ -109,9 +109,9 @@ httplib::Server::Handler new_reservation_handler(const Config& config)
 
       if (check_user.empty())
       {
-        res.status = 401;
+        res.status = 403;
         nlohmann::json responseObj = {
-          {"status", "failure"},
+          {"status", "forbidden"},
           {"message", "You are not authorized to reserve spots!"}
         };
         res.set_content(responseObj.dump(), "application/json");
@@ -133,7 +133,7 @@ httplib::Server::Handler new_reservation_handler(const Config& config)
       {
         res.status = 400;
         nlohmann::json responseObj = {
-          {"status", "failure"},
+          {"status", "invalid"},
           {"message", "No line_id in body or not integer!"}
         };
         res.set_content(responseObj.dump(), "application/json");
@@ -147,7 +147,7 @@ httplib::Server::Handler new_reservation_handler(const Config& config)
       {
         res.status = 400;
         nlohmann::json responseObj = {
-          {"status", "failure"},
+          {"status", "invalid"},
           {"message", "No position in body or not integer!"}
         };
         res.set_content(responseObj.dump(), "application/json");
@@ -156,6 +156,7 @@ httplib::Server::Handler new_reservation_handler(const Config& config)
 
       const int position = find_position->get<int>();
 
+      bool is_line_exists = false;
       bool is_group_work = false;
 
       // Locking
@@ -165,18 +166,30 @@ httplib::Server::Handler new_reservation_handler(const Config& config)
         line_id
       ))
       {
+        is_line_exists = true;
         is_group_work = group_work;
       }
 
-      std::int64_t user_count = w.query_value<std::int64_t>(
+      if (!is_line_exists)
+      {
+        res.status = 404;
+        nlohmann::json responseObj = {
+          {"status", "not found"},
+          {"message", "Line ID was not found!"}
+        };
+        res.set_content(responseObj.dump(), "application/json");
+        return;
+      }
+
+      const std::int64_t user_count = w.query_value<std::int64_t>(
         "SELECT COUNT(*) FROM users"
       );
 
       if (position < 1)
       {
-        res.status = 401;
+        res.status = 400;
         nlohmann::json responseObj = {
-          {"status", "failure"},
+          {"status", "invalid"},
           {"message", "Spot number is out of range! It cannot be 0 or negative."}
         };
         res.set_content(responseObj.dump(), "application/json");
@@ -184,9 +197,9 @@ httplib::Server::Handler new_reservation_handler(const Config& config)
       }
       else if (position > user_count)
       {
-        res.status = 401;
+        res.status = 400;
         nlohmann::json responseObj = {
-          {"status", "failure"},
+          {"status", "invalid"},
           {"message", "Spot number is out of range! It cannot exceed number of users."}
         };
         res.set_content(responseObj.dump(), "application/json");
@@ -205,9 +218,9 @@ httplib::Server::Handler new_reservation_handler(const Config& config)
           }
         ))
         {
-          res.status = 401;
+          res.status = 409;
           nlohmann::json responseObj = {
-            {"status", "failure"},
+            {"status", "conflict"},
             {"message", "It's not a group work! Please, pick a free spot."}
           };
           res.set_content(responseObj.dump(), "application/json");

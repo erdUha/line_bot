@@ -1,4 +1,5 @@
 let userCount = -1;
+let adminUsername = "";
 
 const tg = window.Telegram.WebApp;
 tg.ready();
@@ -26,12 +27,43 @@ function initSpots() {
     };
     reservationsContainer.appendChild(clon);
   }
-  domReservEntries = reservationsContainer.querySelectorAll(".reserv-entry");
+  domReservEntries = reservationsContainer.querySelectorAll(".reserv-entry-container");
 }
 
-if (true)//userId)
-{
-  fetch('/api/app_opened', {
+function register(groupPassword, firstName, lastName) {
+  fetch('api/register', {
+    method: "POST",
+    headers: {
+      'Content-Type': "application/json"
+    },
+    body: JSON.stringify({
+      initData: tg.initData,
+      group_password: groupPassword,
+      first_name: firstName,
+      last_name: lastName
+    })
+  }).then(res => {
+    return res.json();
+  }).then(data => {
+    if (data.status !== "success") {
+      throw new Error(data.message || "Unknown server error");
+    }
+    Telegram.WebApp.showAlert("Successfully registered!");
+    loadingScreen.dataset.state = "visible";
+    appOpened();
+  }).catch(error => {
+    console.error("Failed to register: ", error);
+    Telegram.WebApp.showAlert("Failed to register! Try again: " + error);
+    document.body.inert = false;
+    loadingScreen.dataset.state = "visible";
+    appOpened();
+  });
+}
+
+const registerDialog = document.getElementById("register-dialog");
+
+function appOpened() {
+  fetch('api/app_opened', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json'
@@ -42,6 +74,21 @@ if (true)//userId)
   }).then(async res => {
     return res.json();
   }).then(data => {
+    if (data.status === "register") {
+      adminUsername = data.admin_username;
+      loadingScreen.dataset.state = "hidden";
+      registerDialog.showModal();
+      
+      let form = document.getElementById("register-form");
+      form.querySelector("article p").innerText = "To get the group password, contact @" + adminUsername;
+      form.onsubmit = (e) => {
+
+        let formData = Object.fromEntries(new FormData(form));
+
+        register(formData.group_password, formData.first_name, formData.last_name);
+      };
+      return;
+    }
     if (data.status !== "success") {
       throw new Error(data.message || "Unknown server error");
     }
@@ -52,15 +99,18 @@ if (true)//userId)
     initSpots();
     app.innerHTML = data.page;
     openCloseApp();
-    return loadScript("/js/loaded.js?v=3", "loaded-script");
+    return loadScript("js/loaded.js?v=1", "loaded-script");
   }).catch(error => {
     console.error("Failed to send: ", error.message || String(error));
     Telegram.WebApp.showAlert(error.message);
   });
-} else
-{
+}
+if (userId) {
+  appOpened();
+} else {
   alert("Not running inside Telegram.");
 }
+
 
 function loadScript(src, id) {
   return new Promise((resolve, reject) => {

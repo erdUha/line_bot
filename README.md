@@ -101,6 +101,8 @@ Use `htpasswd` command from `apache2-utils` package to automatically append .env
 printf "GROUP_PASSWORD_HASH='%s'\n" $(htpasswd -bnBC 10 '' [group_password] | tr -d ':\n') >> .env
 ```
 
+Note: Group password should not exceed 72 characters because server-side check marks long password in a request as invalid.
+
 ## Running on Debian/Ubuntu
 
 Run:

@@ -22,7 +22,7 @@ nlohmann::json get_multiple_lines(pqxx::work& w, int64_t user_telegram_id)
 {
   nlohmann::json select_lines = nlohmann::json::array();
 
-  for (auto [q_li, q_cn, q_ln, q_dd, q_dow, q_igw, q_fn, q_rc, q_ts, q_ir] :
+  for (auto [q_li, q_cn, q_ln, q_dd, q_dow, q_igw, q_fn, q_rc, q_ts, q_ir, q_icbm] :
         w.query<int64_t,
                 std::string,
                 std::string,
@@ -32,6 +32,7 @@ nlohmann::json get_multiple_lines(pqxx::work& w, int64_t user_telegram_id)
                 std::string,
                 int,
                 int,
+                bool,
                 bool>(
           "SELECT l.line_id,"
           "       l.course_name,"
@@ -42,12 +43,13 @@ nlohmann::json get_multiple_lines(pqxx::work& w, int64_t user_telegram_id)
           "       u.first_name,"
           "       COUNT(r.line_id) as reservation_count,"
           "       (SELECT COUNT(*) FROM users) as total_students,"
-          "       COALESCE(BOOL_OR(r.reserved_by_id = $1), false) AS is_reserved"
+          "       COALESCE(BOOL_OR(r.reserved_by_id = $1), false) AS is_reserved,"
+          "       COALESCE(l.creator_id = $1, false) AS is_created_by_me"
           "  FROM lines l"
           "  JOIN users u"
-          "  ON l.creator_id = u.telegram_id"
+          "    ON l.creator_id = u.telegram_id"
           "  LEFT JOIN reservations r"
-          "  ON l.line_id = r.line_id"
+          "    ON l.line_id = r.line_id"
           "  WHERE l.defence_date >= CURRENT_DATE"
           "  GROUP BY l.line_id, u.telegram_id"
           "  ORDER BY l.defence_date",
@@ -65,7 +67,8 @@ nlohmann::json get_multiple_lines(pqxx::work& w, int64_t user_telegram_id)
       {"creator_first_name", q_fn},
       {"reservation_count", q_rc},
       {"total_students", q_ts},
-      {"is_reserved", q_ir}
+      {"is_reserved", q_ir},
+      {"is_created_by_me", q_icbm}
     });
   }
 
@@ -80,24 +83,24 @@ httplib::Server::Handler get_lines_handler(const Config& config)
     {
       auto json_body = nlohmann::json::parse(req.body, nullptr, false);
 
+#ifndef DEBUG
+
       if (json_body.is_discarded() || !json_body.is_object())
       {
-        res.status = 403;
+        res.status = 400;
         nlohmann::json responseObj = {
-          {"status", "forbidden"},
+          {"status", "invalid"},
           {"message", "Invalid payload"}
         };
         res.set_content(responseObj.dump(), "application/json");
         return;
       }
 
-#ifndef DEBUG
-
-      if (!json_body.contains("initData"))
+      if (!json_body.contains("initData") || !json_body["initData"].is_string())
       {
-        res.status = 403;
+        res.status = 400;
         nlohmann::json responseObj = {
-          {"status", "forbidden"},
+          {"status", "invalid"},
           {"message", "No initData provided"}
         };
         res.set_content(responseObj.dump(), "application/json");
@@ -108,9 +111,9 @@ httplib::Server::Handler get_lines_handler(const Config& config)
 
       if (init_data_str.empty())
       {
-        res.status = 403;
+        res.status = 400;
         nlohmann::json responseObj = {
-          {"status", "forbidden"},
+          {"status", "invalid"},
           {"message", "Empty initData"}
         };
         res.set_content(responseObj.dump(), "application/json");
@@ -141,7 +144,7 @@ httplib::Server::Handler get_lines_handler(const Config& config)
       {
         res.status = 401;
         nlohmann::json responseObj = {
-          {"status", "failure"},
+          {"status", "unauthenticated"},
           {"message", "Your hash wasn't verified!"}
         };
         res.set_content(responseObj.dump(), "application/json");
